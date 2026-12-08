@@ -273,6 +273,13 @@ database named in the URL is never modified.
 EMW_TEST_DATABASE_URL=postgresql://emw:emw@localhost/emw .venv/bin/pytest
 ```
 
+`tests/test_e2e.py` runs the `emw` command line from an empty database through
+several simulated weeks: every source loaded from `tests/fixtures`, every wiki
+checked against a simulated web (private, dead and non-wiki hosts included),
+then unchanged re-runs that the exporter must not see, an upgrade it must see,
+failures to `defunct` and a revival, a report and maintenance. No real wiki is
+contacted by any test.
+
 ## License
 
 MIT. Derived from the WikiApiary MediaWiki extension's scraper scripts; see
