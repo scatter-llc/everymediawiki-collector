@@ -1,5 +1,10 @@
 """Wikimedia: the site matrix on Meta-Wiki.
 
+Language editions are named "[Language] [Project]" in English ("English
+Wikipedia", "Sicilian Wiktionary"); special wikis (Commons, Meta-Wiki, chapter
+wikis) keep the site matrix's name. These names take precedence over a wiki's
+own ``sitename``, which is just "Wikipedia" for every Wikipedia.
+
 Every wiki is stored, including closed, private and fishbowl ones; those flags
 become the listing's status, and whether to check such wikis is decided later.
 """
@@ -14,6 +19,29 @@ from ..http import PoliteClient
 
 FLAGS = ("closed", "private", "fishbowl", "nonglobal")
 
+# Site-matrix project codes -> English project names. The matrix's own
+# "sitename" is in the wiki's language ("Wikipédia", "Wikizziunariu").
+PROJECTS = {
+    "wiki": "Wikipedia",
+    "wiktionary": "Wiktionary",
+    "wikibooks": "Wikibooks",
+    "wikiquote": "Wikiquote",
+    "wikisource": "Wikisource",
+    "wikinews": "Wikinews",
+    "wikiversity": "Wikiversity",
+    "wikivoyage": "Wikivoyage",
+}
+
+
+def edition_name(language: str | None, code: str | None, sitename: str | None) -> str | None:
+    """"[Language] [Project]" for a language edition, e.g. "Sicilian Wiktionary"."""
+    project = PROJECTS.get(code or "")
+    if language and project:
+        return f"{language} {project}"
+    if language and sitename:
+        return f"{language} {sitename}"
+    return sitename
+
 
 class Wikimedia(Source):
     name = "wikimedia"
@@ -26,7 +54,7 @@ class Wikimedia(Source):
 
     def _listing(self, site: dict[str, Any], lang: dict[str, Any] | None) -> Listing:
         if lang is not None:
-            name = f"{site.get('sitename')} ({lang.get('code')})"
+            name = edition_name(lang.get("localname"), site.get("code"), site.get("sitename"))
             raw = {**site, "lang": lang.get("code"), "localname": lang.get("localname")}
         else:
             name = site.get("sitename")

@@ -96,7 +96,9 @@ full in `src/everymediawiki/merge.py`:
   alone.
 - **Names:** a new wiki takes its name from the highest-ranked source:
   Wikimedia, Miraheze, wikibase.cloud, Wikibase World, WikiApiary. The checker
-  later replaces it with the wiki's own `sitename`.
+  later replaces it with the wiki's own `sitename`, except for Wikimedia wikis:
+  language editions keep "[Language] [Project]" ("Sicilian Wiktionary"), since
+  every Wikipedia's `sitename` is just "Wikipedia".
 
 The merge is idempotent and runs one at a time.
 
@@ -131,7 +133,7 @@ within a run. Responses over `max_response_bytes` are dropped. Reads only.
 |---|---|---|
 | answers `siteinfo` | `online` | after `check_interval_days` (7), or `stable_interval_days` (30) for wikis listed by `stable_sources` (Wikimedia) |
 | `readapidenied` | `unreachable`, reason `private` | after `private_recheck_days` (30); not a failure |
-| fails | `unreachable`, reason = the error | after `retry_delays_days` (1, then 3 days) |
+| fails | `unreachable`, reason = the error | after `retry_delays_days` (weekly) |
 | fails `defunct_after_failures` (3) times in a row | `defunct` | after `defunct_recheck_days` (90), so revivals are noticed |
 | a local proxy refused | unchanged (`skipped` in `check_log`) | unchanged |
 

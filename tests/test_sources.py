@@ -35,13 +35,31 @@ def test_wikimedia_real_sitematrix():
     got = listings("wikimedia")
     assert len(got) == 16
     en = got["enwiki"]
-    assert (en.site_name, en.site_url, en.status) == ("Wikipedia (en)", "https://en.wikipedia.org", ())
+    assert (en.site_name, en.site_url, en.status) == ("English Wikipedia", "https://en.wikipedia.org", ())
+    assert got["aawiki"].site_name == "Afar Wikipedia"
+    assert got["dewiktionary"].site_name == "German Wiktionary"
+    assert got["enwikinews"].site_name == "English Wikinews"
+    assert got["metawiki"].site_name == "Meta-Wiki"  # special wikis keep their own name
     assert en.raw["lang"] == "en" and en.raw["localname"] == "English"
     assert located(en) == ("en.wikipedia.org", "en.wikipedia.org", "")
     assert got["aawiki"].status == ("closed",)
     assert got["advisorswiki"].status == ("private",)
     assert got["aewikimedia"].status == ("fishbowl",)
     assert got["commonswiki"].site_name == "Wikimedia Commons" and got["commonswiki"].status == ()
+
+
+@pytest.mark.parametrize(
+    ("language", "code", "sitename", "expected"),
+    [("Sicilian", "wiktionary", "Wikizziunariu", "Sicilian Wiktionary"),
+     ("French", "wiki", "Wikipédia", "French Wikipedia"),
+     ("Simple English", "wiki", "Wikipedia", "Simple English Wikipedia"),
+     ("English", "newproject", "Wikifuture", "English Wikifuture"),  # unknown project: its sitename
+     (None, "wiki", "Wikipedia", "Wikipedia")],
+)
+def test_wikimedia_edition_names(language, code, sitename, expected):
+    from everymediawiki.sources.wikimedia import edition_name
+
+    assert edition_name(language, code, sitename) == expected
 
 
 def test_wikiapiary_website_template():

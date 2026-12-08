@@ -51,8 +51,9 @@ class Settings:
     stable_interval_days: float = 30.0
     stable_sources: tuple[str, ...] = field(default=("wikimedia",))
     """Wikis listed by these sources are checked every stable_interval_days."""
-    retry_delays_days: tuple[float, ...] = field(default=(1.0, 3.0, 7.0))
-    """Delay before the next check after the 1st, 2nd, ... consecutive failure."""
+    retry_delays_days: tuple[float, ...] = field(default=(7.0,))
+    """Delay before the next check after the 1st, 2nd, ... consecutive failure (the last repeats).
+    Weekly by default, like WikiApiary's production bots: defunct after three failed weekly checks."""
     private_recheck_days: float = 30.0
     defunct_recheck_days: float = 90.0
     lease_minutes: float = 120.0

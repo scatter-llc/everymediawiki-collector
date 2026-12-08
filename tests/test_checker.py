@@ -224,6 +224,19 @@ def test_failures_lead_to_defunct_and_recovery_resets(engine):
     assert s.newly_online == 1
 
 
+def test_default_retries_are_weekly(engine):
+    web = Web()
+    web.routes["https://down.example/w/api.php"] = httpx.Response(502)
+    wid = add_wiki(engine, Listing("wikiapiary", "1", api_url="https://down.example/w/api.php"))
+    for expected in ("unreachable", "unreachable", "defunct"):
+        check(engine, web, replace(SETTINGS, retry_delays_days=Settings().retry_delays_days))
+        w = wiki(engine, wid)
+        assert w.status == expected
+        if expected == "unreachable":
+            assert timedelta(days=6.2) < w.next_check_at - w.last_checked_at < timedelta(days=7.8)
+        make_due(engine, wid)
+
+
 def test_private_wiki_is_unreachable_not_failing(engine):
     web = Web()
     web.routes["https://private.example/w/api.php"] = {"error": {"code": "readapidenied", "info": "login"}}
@@ -317,12 +330,14 @@ def test_smw_wiki_gets_smwinfo(engine):
     assert facts(engine, wid)["smw_info"] == {"propcount": 120, "querycount": 7}
 
 
-def test_wikimedia_wikis_use_the_stable_interval(engine):
+def test_wikimedia_wikis_use_the_stable_interval_and_keep_their_names(engine):
     web = Web()
-    web.api("https://xx.wikipedia.org/w/api.php", siteinfo(server="//xx.wikipedia.org"))
-    wid = add_wiki(engine, Listing("wikimedia", "xxwiki", site_url="https://xx.wikipedia.org"))
+    web.api("https://xx.wikipedia.org/w/api.php", siteinfo(server="//xx.wikipedia.org", sitename="Wikipedia"))
+    wid = add_wiki(engine, Listing("wikimedia", "xxwiki", site_name="Xx Wikipedia", site_url="https://xx.wikipedia.org"))
     check(engine, web)
     w = wiki(engine, wid)
+    assert w.site_name == "Xx Wikipedia"
+    assert facts(engine, wid)["sitename"] == "Wikipedia"
     assert w.check_interval == timedelta(days=30)
     assert w.next_check_at - w.last_checked_at > timedelta(days=26)
 

@@ -32,6 +32,6 @@ dns_precheck = true           # resolve hosts first; unresolvable hosts fail wit
 check_interval_days = 7.0
 stable_interval_days = 30.0   # for wikis listed by stable_sources
 stable_sources = ["wikimedia"]
-retry_delays_days = [1.0, 3.0, 7.0]   # after the 1st, 2nd, ... consecutive failure
+retry_delays_days = [7.0]     # after the 1st, 2nd, ... consecutive failure; the last repeats
 private_recheck_days = 30.0
 defunct_recheck_days = 90.0   # defunct wikis are still rechecked, rarely

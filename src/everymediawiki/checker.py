@@ -47,6 +47,9 @@ log = logging.getLogger(__name__)
 MAX_ATTEMPTS = 8
 """Most requests spent on one wiki in one check, discovery included."""
 
+NAMED_BY_SOURCE = frozenset({"wikimedia"})
+"""Sources whose names for a wiki are kept instead of the wiki's own sitename."""
+
 REDISCOVER_ON = frozenset({"http", "not_mediawiki", "invalid_json", "api_error"})
 """Failures of a known API URL after which the API is looked for again (the wiki may have moved it)."""
 
@@ -385,7 +388,8 @@ def record_result(
                 status="online", status_reason=None, api_url=result.api_url, consecutive_failures=0,
                 last_success_at=now, check_interval=interval, next_check_at=now + _jitter(interval),
             )
-            if info.facts.get("sitename"):
+            # Wikimedia's names ("English Wikipedia") beat sitename ("Wikipedia"); see sources.wikimedia.
+            if info.facts.get("sitename") and not (task.sources & NAMED_BY_SOURCE):
                 values["site_name"] = info.facts["sitename"]
         elif result.outcome == "private":
             values.update(status="unreachable", status_reason="private", consecutive_failures=0,

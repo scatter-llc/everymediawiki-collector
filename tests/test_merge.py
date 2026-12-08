@@ -122,7 +122,7 @@ def test_secondary_url_held_by_another_wiki_is_a_conflict_not_a_merge(engine):
 
 def test_merge_is_idempotent(engine):
     load(engine,
-         Listing("wikimedia", "enwiki", site_name="Wikipedia (en)", site_url="https://en.wikipedia.org"),
+         Listing("wikimedia", "enwiki", site_name="English Wikipedia", site_url="https://en.wikipedia.org"),
          Listing("wikiapiary", "9", api_url="https://en.wikipedia.org/w/api.php"))
     merge(engine, SETTINGS)
     with engine.connect() as conn:
@@ -135,6 +135,17 @@ def test_merge_is_idempotent(engine):
     assert set(after) == {i for i, _, _ in before}
     for i, first, last in before:
         assert after[i][0] == first and after[i][1] > last
+
+
+def test_wikimedia_names_win(engine):
+    load(engine, Listing("wikiapiary", "1", site_name="enwp", api_url="https://en.wikipedia.org/w/api.php"))
+    merge(engine, SETTINGS)
+    wid = wiki_of(engine, "wikiapiary", "1")
+    assert wiki_row(engine, wid).site_name == "enwp"
+    load(engine, Listing("wikimedia", "enwiki", site_name="English Wikipedia", site_url="https://en.wikipedia.org"))
+    r = merge(engine, SETTINGS)
+    assert r.renamed == 1 and wiki_row(engine, wid).site_name == "English Wikipedia"
+    assert merge(engine, SETTINGS).renamed == 0
 
 
 def test_listing_that_moves_follows_its_location(engine):

@@ -54,6 +54,9 @@ SOURCE_PRIORITY = ("wikimedia", "miraheze", "wikibase-cloud", "wikibase-world", 
 
 Key = tuple[str, str]
 
+# Sources whose name for a wiki always wins, over other sources and the wiki's own sitename.
+NAMING_SOURCES = ("wikimedia",)
+
 
 @dataclass
 class MergeResult:
@@ -67,6 +70,7 @@ class MergeResult:
     conflicts_new: int = 0
     excluded: int = 0
     unexcluded: int = 0
+    renamed: int = 0
     conflicts: list[dict[str, Any]] = field(default_factory=list)
 
 
@@ -304,6 +308,14 @@ def _merge(conn: Connection, settings: Settings) -> MergeResult:
 
     # 4. Exclusions for existing wikis (new ones were set at creation).
     _update_exclusions(conn, settings, result)
+
+    # 5. Names from sources that name wikis better than the wikis do (Wikimedia).
+    result.renamed = conn.execute(text("""
+        UPDATE wiki w SET site_name = l.site_name
+        FROM source_listing l
+        WHERE l.wiki_id = w.id AND l.source = ANY(CAST(:sources AS text[]))
+          AND l.site_name IS NOT NULL AND w.site_name IS DISTINCT FROM l.site_name
+    """), {"sources": list(NAMING_SOURCES)}).rowcount
     return result
 
 
