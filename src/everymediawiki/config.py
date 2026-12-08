@@ -33,7 +33,9 @@ class Settings:
     """Minimum seconds between requests to one source host (WikiApiary's firewall wants ~1 s)."""
     http_timeout: float = 30.0
     exclude_sources: tuple[str, ...] = field(default=("fandom",))
-    """Sources whose candidates are stored but never checked (open decision 2)."""
+    """Sources whose wikis are recorded but never checked (open decision 2)."""
+    exclude_domains: tuple[str, ...] = field(default=("fandom.com", "wikia.com", "wikia.org"))
+    """Domains (and their subdomains) whose wikis are recorded but never checked."""
 
     @property
     def user_agent(self) -> str:
@@ -69,8 +71,9 @@ def load_settings(path: str | os.PathLike[str] | None = None) -> Settings:
                 f"Put the database URL in {ENV_DATABASE_URL}, not in {path}: it holds a password."
             )
         values.update(data)
-        if "exclude_sources" in values:
-            values["exclude_sources"] = tuple(values["exclude_sources"])  # type: ignore[arg-type]
+        for key in ("exclude_sources", "exclude_domains"):
+            if key in values:
+                values[key] = tuple(values[key])  # type: ignore[arg-type]
 
     if url := os.environ.get(ENV_DATABASE_URL):
         values["database_url"] = url

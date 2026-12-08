@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from importlib.resources import files
 
 from alembic import command
@@ -12,6 +13,16 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
 
 PARTITIONED_TABLES = ("statistics", "check_log")
+
+# Postgres accepts at most 65535 bind parameters per statement.
+MAX_PARAMS = 65535
+
+
+def chunked(rows: list, columns: int, limit: int = MAX_PARAMS) -> Iterator[list]:
+    """Split ``rows`` into batches small enough for one multi-row statement."""
+    size = max(1, limit // max(1, columns))
+    for start in range(0, len(rows), size):
+        yield rows[start:start + size]
 
 
 def make_engine(database_url: str, **kwargs) -> Engine:

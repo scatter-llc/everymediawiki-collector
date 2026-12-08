@@ -93,6 +93,7 @@ class WikibaseWorld(Source):
                 source_id=qid,
                 site_name=item["name"],
                 site_url=urls[0] if urls else None,
+                extra_urls=tuple(urls[1:]),
                 status=tuple(availability),
                 raw={
                     "urls": urls,

@@ -18,5 +18,8 @@ defunct_after_failures = 3
 source_request_interval = 1.0
 http_timeout = 30.0
 
-# Sources whose candidates are stored but never checked.
+# Wikis from these sources, or on these domains and their subdomains, are
+# recorded with status "excluded" and never checked. Fandom is excluded until
+# its scope is decided.
 exclude_sources = ["fandom"]
+exclude_domains = ["fandom.com", "wikia.com", "wikia.org"]

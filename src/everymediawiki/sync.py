@@ -25,6 +25,7 @@ from typing import Any
 from sqlalchemy import Connection, Engine, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
+from .db import chunked
 from .domains import InvalidDomain, locate
 from .http import PoliteClient
 from .schema import source_listing, source_sync
@@ -32,7 +33,9 @@ from .sources import Listing, Page, Source
 
 log = logging.getLogger(__name__)
 
-UPDATED_COLUMNS = ("domain", "domain_key", "path", "api_url", "site_name", "source_status", "raw")
+UPDATED_COLUMNS = (
+    "domain", "domain_key", "path", "api_url", "site_url", "extra_urls", "site_name", "source_status", "raw",
+)
 
 
 @dataclass
@@ -64,6 +67,8 @@ def listing_row(listing: Listing) -> dict[str, Any]:
         "domain_key": domain_key,
         "path": path,
         "api_url": listing.api_url,
+        "site_url": listing.site_url,
+        "extra_urls": list(listing.extra_urls),
         "site_name": listing.site_name,
         "source_status": list(listing.status),
         "raw": listing.raw,
@@ -78,12 +83,14 @@ def upsert_listings(conn: Connection, listings: Iterable[Listing]) -> tuple[int,
         rows[(row["source"], row["source_id"])] = row  # last one wins within a page
     if not rows:
         return 0, 0
-    stmt = pg_insert(source_listing).values(list(rows.values()))
-    stmt = stmt.on_conflict_do_update(
-        index_elements=["source", "source_id"],
-        set_={**{c: stmt.excluded[c] for c in UPDATED_COLUMNS}, "last_seen": func.now()},
-    )
-    conn.execute(stmt)
+    values = list(rows.values())
+    for batch in chunked(values, columns=len(values[0])):
+        stmt = pg_insert(source_listing).values(batch)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=["source", "source_id"],
+            set_={**{c: stmt.excluded[c] for c in UPDATED_COLUMNS}, "last_seen": func.now()},
+        )
+        conn.execute(stmt)
     return len(rows), sum(1 for r in rows.values() if r["domain_key"] is None)
 
 

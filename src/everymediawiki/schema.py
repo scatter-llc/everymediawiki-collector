@@ -64,6 +64,8 @@ source_listing = Table(
     Column("domain_key", Text),
     Column("path", Text),
     Column("api_url", Text),
+    Column("site_url", Text),
+    Column("extra_urls", ARRAY(Text), nullable=False),
     Column("site_name", Text),
     Column("source_status", ARRAY(Text), nullable=False),
     Column("raw", JSONB),

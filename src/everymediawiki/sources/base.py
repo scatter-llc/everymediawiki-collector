@@ -31,6 +31,8 @@ class Listing:
     api_url: str | None = None
     status: tuple[str, ...] = ()
     """The source's own flags, lowercase, e.g. ``("active", "public")``."""
+    extra_urls: tuple[str, ...] = ()
+    """Other addresses the source gives for the same wiki."""
     raw: dict[str, Any] = field(default_factory=dict)
 
     @property

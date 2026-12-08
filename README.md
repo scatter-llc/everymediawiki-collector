@@ -9,9 +9,9 @@ It reads from the wikis it monitors and from public wiki directories, and
 writes to nothing but its own database. Exporters (Librarybase, Triplespace, a
 WikiApiary-style frontend) are separate programs that read from the database.
 
-> **Status:** phase 2 of 6. Schema, domain normalization and the source
-> readers (`emw sources sync`) are done. Merging listings into wikis, the
-> checker (`emw check`) and `emw report` are not written yet.
+> **Status:** phase 3 of 6. Schema, domain normalization, the source readers
+> and merging listings into wikis (`emw sources sync`) are done. The checker
+> (`emw check`) and `emw report` are not written yet.
 
 ## Setup
 
@@ -52,6 +52,8 @@ emw sources list                        # the readers and their endpoints
 emw sources sync                        # all sources
 emw sources sync wikimedia miraheze     # some
 emw sources sync --max-pages 2 wikiapiary   # a trial run (recorded as partial)
+emw sources sync --no-merge             # load only
+emw sources merge                       # merge loaded listings into wikis
 ```
 
 Requests to a source host are at least `source_request_interval` seconds apart
@@ -68,6 +70,36 @@ source runs at a time.
 without touching the database, and `emw sources sync --from-dir DIR` loads such
 a directory through the same parsers. Use it to record test fixtures, or to
 fetch on one machine and load on another.
+
+## Merging listings into wikis
+
+After loading, `sources sync` merges listings into `wiki` and `wiki_domain`
+(`--no-merge` skips this; `emw sources merge` runs it alone). The rules, in
+full in `src/everymediawiki/merge.py`:
+
+- **Each location belongs to at most one wiki.** A location is a (domain key,
+  path prefix) pair.
+- **A listing's primary location** comes from its API URL, or its site URL when
+  it has none. Listings with the same primary location join the wiki that holds
+  it, or a new `candidate` wiki is created, due for checking at once.
+- **Secondary URLs** (a site URL next to an API URL; extra Wikibase World URLs)
+  add locations to the listing's wiki, but **never merge two wikis**: if another
+  wiki already holds the location, a row goes into `merge_conflict` for a person
+  to resolve. Secondary URLs whose path differs from the listing's own are
+  skipped, since `x.org/Main_Page` is far more likely a short URL than a wiki at
+  `/main_page`.
+- **A listing whose location changes** moves to the wiki at its new location;
+  the old wiki keeps its domains as history.
+- **Exclusions:** wikis from `exclude_sources` or on `exclude_domains` (by
+  default `fandom.com`, `wikia.com`, `wikia.org`) get status `excluded` and are
+  never checked. Removing an exclusion from the config makes those wikis
+  candidates again. Exclusions set by hand (any other `status_reason`) are left
+  alone.
+- **Names:** a new wiki takes its name from the highest-ranked source:
+  Wikimedia, Miraheze, wikibase.cloud, Wikibase World, WikiApiary. The checker
+  later replaces it with the wiki's own `sitename`.
+
+The merge is idempotent and runs one at a time.
 
 ## Data model
 

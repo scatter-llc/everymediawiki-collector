@@ -202,3 +202,10 @@ def test_cli_init_db_without_url(monkeypatch):
     monkeypatch.delenv("EMW_DATABASE_URL", raising=False)
     monkeypatch.delenv("EMW_CONFIG", raising=False)
     assert main(["--init-db"]) == 2
+
+
+def test_chunked():
+    rows = list(range(10))
+    assert list(db.chunked(rows, columns=3, limit=9)) == [[0, 1, 2], [3, 4, 5], [6, 7, 8], [9]]
+    assert list(db.chunked(rows, columns=100, limit=9)) == [[r] for r in rows]
+    assert list(db.chunked([], columns=3)) == []
