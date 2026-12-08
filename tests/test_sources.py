@@ -1,0 +1,193 @@
+"""Source parsers on recorded or synthetic pages (see tests/fixtures/README.md), and fetch paging."""
+
+import json
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+import httpx
+import pytest
+
+from everymediawiki.http import PoliteClient
+from everymediawiki.sources import SOURCES
+from everymediawiki.sync import listing_row, read_capture
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def listings(name):
+    source = SOURCES[name]
+    return {
+        l.source_id: l
+        for page in read_capture(FIXTURES, source)
+        for l in source.parse(page.body)
+    }
+
+
+def located(listing):
+    row = listing_row(listing)
+    return row["domain"], row["domain_key"], row["path"]
+
+
+# --- parsers ----------------------------------------------------------------
+
+
+def test_wikimedia_real_sitematrix():
+    got = listings("wikimedia")
+    assert len(got) == 16
+    en = got["enwiki"]
+    assert (en.site_name, en.site_url, en.status) == ("Wikipedia (en)", "https://en.wikipedia.org", ())
+    assert en.raw["lang"] == "en" and en.raw["localname"] == "English"
+    assert located(en) == ("en.wikipedia.org", "en.wikipedia.org", "")
+    assert got["aawiki"].status == ("closed",)
+    assert got["advisorswiki"].status == ("private",)
+    assert got["aewikimedia"].status == ("fishbowl",)
+    assert got["commonswiki"].site_name == "Wikimedia Commons" and got["commonswiki"].status == ()
+
+
+def test_wikiapiary_website_template():
+    got = listings("wikiapiary")
+    assert set(got) == {"1001", "1002", "1003", "1004", "1005", "1007"}  # 1006 has no template
+
+    ex = got["1001"]
+    assert ex.site_name == "Example Wiki"
+    assert ex.api_url == "https://www.example.org/w/api.php"
+    assert ex.status == ("active", "audited")
+    assert ex.raw["template"]["Internet Archive identifier"] == "wiki-example.org"
+    assert ex.raw["template"]["Check every"] == "240"
+    assert located(ex) == ("www.example.org", "example.org", "")
+
+    es = got["1002"]
+    assert located(es) == ("x.fandom.com", "x.fandom.com", "/es")
+    assert es.raw["template"]["Farm"] == "Fandom"
+
+    dead = got["1004"]  # lowercase template name, empty API URL, "yes" in lowercase
+    assert dead.api_url is None
+    assert dead.status == ("defunct", "audited", "error")
+    assert located(dead) == ("dead.example.net", "dead.example.net", "")
+
+    assert located(got["1005"]) == ("xn--bcher-kva.example", "xn--bcher-kva.example", "")
+    assert got["1003"].api_url == "https://later.example.com/api.php"  # content from the rvcontinue batch
+    assert located(got["1007"]) == (None, None, None)  # unusable URL is kept, unlocated
+
+
+def test_miraheze_wikidiscover():
+    got = listings("miraheze")
+    assert set(got) == {"metawiki", "customwiki", "secretwiki", "exemptwiki", "gonewiki"}
+    assert got["metawiki"].status == ("active", "public")
+    assert got["customwiki"].status == ("active", "public", "locked")
+    assert located(got["customwiki"]) == ("wiki.custom-domain.example", "wiki.custom-domain.example", "")
+    assert got["secretwiki"].status == ("inactive", "private")
+    assert got["exemptwiki"].status == ("inactive-exempt", "public")
+    assert got["gonewiki"].status == ("deleted", "public")
+    assert got["gonewiki"].raw["deletiondate"] == "2025-05-05T00:00:00Z"
+
+
+def test_miraheze_formatversion_1_flags():
+    body = {"query": {"wikidiscover": {"wikis": {"a": {"dbname": "a", "url": "https://a.miraheze.org",
+                                                       "public": "", "closed": "", "active": False}}}}}
+    (listing,) = SOURCES["miraheze"].parse(body)
+    assert listing.status == ("closed", "public")
+
+
+def test_wikibase_world_grouped():
+    got = listings("wikibase-world")
+    assert set(got) == {"Q11", "Q12", "Q13"}
+    q11 = got["Q11"]
+    assert q11.site_name == "Example Wikibase"
+    assert q11.site_url == "https://example.wikibase.cloud"
+    assert q11.raw["urls"] == ["https://example.wikibase.cloud", "https://www.example-alias.org/wiki/Main_Page"]
+    assert q11.raw["hosts"] == ["wikibase.cloud"]
+    assert q11.raw["exact_match"] == ["http://www.wikidata.org/entity/Q4115189"]
+    assert q11.status == ("online",)
+    assert got["Q12"].status == ("read-only",)
+    assert got["Q13"].site_url is None
+    assert got["Q13"].status == ("availability:Q999", "offline-permanently")
+
+
+def test_wikibase_world_ungrouped_rows_are_merged():
+    E = "https://wikibase.world/entity/"
+    rows = [
+        {"item": {"value": E + "Q5"}, "url": {"value": "https://b.example"}, "availability": {"value": E + "Q54"}},
+        {"item": {"value": E + "Q5"}, "url": {"value": "https://a.example"}, "label": {"value": "Five"}},
+    ]
+    (listing,) = SOURCES["wikibase-world"].parse({"results": {"bindings": rows}})
+    assert listing.site_url == "https://a.example"
+    assert listing.raw["urls"] == ["https://a.example", "https://b.example"]
+    assert (listing.site_name, listing.status) == ("Five", ("online",))
+
+
+def test_wikibase_cloud():
+    got = listings("wikibase-cloud")
+    assert set(got) == {"7", "9", "12"}
+    assert got["7"].site_url == "https://alpha.wikibase.cloud"
+    assert got["7"].raw["wiki_site_stats"]["pages"] == 120
+    assert located(got["9"]) == ("data.example.org", "data.example.org", "")
+    assert located(got["12"])[0] == "xn--bcher-kva.wikibase.cloud"
+
+
+# --- fetch paging -----------------------------------------------------------
+
+
+def serve_fixtures(name):
+    """A mock server returning the fixture pages in order, recording each request's query."""
+    bodies = [p.body for p in read_capture(FIXTURES, SOURCES[name])]
+    requests = []
+
+    def handler(request):
+        requests.append({k: v[0] for k, v in parse_qs(urlsplit(str(request.url)).query).items()})
+        return httpx.Response(200, json=bodies[len(requests) - 1])
+
+    client = PoliteClient("TestBot/1", min_interval=0, transport=httpx.MockTransport(handler))
+    return client, requests
+
+
+def test_wikiapiary_fetch_follows_continue_and_resumes():
+    source = SOURCES["wikiapiary"]
+    client, requests = serve_fixtures("wikiapiary")
+    pages = list(source.fetch(client))
+    assert len(pages) == 3 and pages[-1].next_cursor is None
+    assert requests[0]["generator"] == "categorymembers" and requests[0]["gcmtitle"] == "Category:Website"
+    assert requests[0]["rvslots"] == "main" and requests[0]["formatversion"] == "2"
+    assert "gcmcontinue" not in requests[0]
+    assert requests[1]["gcmcontinue"] == "page|4b4c|1003"
+    assert requests[2]["rvcontinue"] == "1003|9"
+
+    client, requests = serve_fixtures("wikiapiary")
+    list(source.fetch(client, pages[0].next_cursor))
+    assert requests[0]["gcmcontinue"] == "page|4b4c|1003"
+
+
+def test_miraheze_fetch_pages_by_offset():
+    client, requests = serve_fixtures("miraheze")
+    pages = list(SOURCES["miraheze"].fetch(client))
+    assert len(pages) == 2
+    assert requests[0]["list"] == "wikidiscover" and requests[0]["wdstate"] == "all"
+    assert "wdoffset" not in requests[0] and requests[1]["wdoffset"] == "3"
+
+
+def test_wikibase_cloud_fetch_pages_until_last():
+    client, requests = serve_fixtures("wikibase-cloud")
+    pages = list(SOURCES["wikibase-cloud"].fetch(client))
+    assert [r["page"] for r in requests] == ["1", "2"]
+    assert pages[0].next_cursor == {"page": 2} and pages[1].next_cursor is None
+    assert requests[0]["per_page"] == "100"
+
+
+def test_wikibase_world_fetch_sends_query():
+    client, requests = serve_fixtures("wikibase-world")
+    (page,) = SOURCES["wikibase-world"].fetch(client)
+    assert "wdt:P3 wd:Q10" in requests[0]["query"]
+    assert page.next_cursor is None
+
+
+def test_wikimedia_fetch():
+    client, requests = serve_fixtures("wikimedia")
+    (page,) = SOURCES["wikimedia"].fetch(client)
+    assert requests[0]["action"] == "sitematrix" and requests[0]["smlimit"] == "5000"
+
+
+@pytest.mark.parametrize("name", list(SOURCES))
+def test_every_source_has_fixtures(name):
+    assert list((FIXTURES / name).glob("page-*.json")), f"no fixtures for {name}"
+    for path in (FIXTURES / name).glob("page-*.json"):
+        assert json.loads(path.read_text())["source"] == name

@@ -29,6 +29,9 @@ class Settings:
     contact_url: str = DEFAULT_CONTACT_URL
     log_level: str = "INFO"
     defunct_after_failures: int = 3
+    source_request_interval: float = 1.0
+    """Minimum seconds between requests to one source host (WikiApiary's firewall wants ~1 s)."""
+    http_timeout: float = 30.0
     exclude_sources: tuple[str, ...] = field(default=("fandom",))
     """Sources whose candidates are stored but never checked (open decision 2)."""
 

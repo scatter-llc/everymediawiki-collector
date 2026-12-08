@@ -1,0 +1,33 @@
+{
+ "source": "wikiapiary",
+ "fetched_at": "2026-12-08T00:00:00+00:00",
+ "note": "SYNTHETIC: shaped from the source's code and docs, not captured. Replace with 'emw sources capture' output.",
+ "cursor": {
+  "rvcontinue": "1003|9",
+  "continue": "gcmcontinue||"
+ },
+ "next_cursor": null,
+ "body": {
+  "batchcomplete": true,
+  "query": {
+   "pages": [
+    {
+     "pageid": 1003,
+     "ns": 0,
+     "title": "Later Batch",
+     "revisions": [
+      {
+       "slots": {
+        "main": {
+         "contentmodel": "wikitext",
+         "contentformat": "text/x-wiki",
+         "content": "{{Website\n|Name=Later Batch\n|URL=https://later.example.com\n|API URL=https://later.example.com/api.php\n|Active=Yes\n}}\n[[Category:Example]]"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,97 @@
+{
+ "source": "wikibase-world",
+ "fetched_at": "2026-12-08T00:00:00+00:00",
+ "note": "SYNTHETIC: shaped from the source's code and docs, not captured. Replace with 'emw sources capture' output.",
+ "cursor": null,
+ "next_cursor": null,
+ "body": {
+  "head": {
+   "vars": [
+    "item",
+    "name",
+    "urls",
+    "hosts",
+    "availabilities",
+    "matches"
+   ]
+  },
+  "results": {
+   "bindings": [
+    {
+     "item": {
+      "type": "uri",
+      "value": "https://wikibase.world/entity/Q11"
+     },
+     "name": {
+      "type": "literal",
+      "value": "Example Wikibase"
+     },
+     "urls": {
+      "type": "literal",
+      "value": "https://example.wikibase.cloud https://www.example-alias.org/wiki/Main_Page"
+     },
+     "hosts": {
+      "type": "literal",
+      "value": "https://wikibase.world/entity/Q8"
+     },
+     "availabilities": {
+      "type": "literal",
+      "value": "https://wikibase.world/entity/Q54"
+     },
+     "matches": {
+      "type": "literal",
+      "value": "http://www.wikidata.org/entity/Q4115189"
+     }
+    },
+    {
+     "item": {
+      "type": "uri",
+      "value": "https://wikibase.world/entity/Q12"
+     },
+     "name": {
+      "type": "literal",
+      "value": "Read-only Base"
+     },
+     "urls": {
+      "type": "literal",
+      "value": "https://ro.example.net/"
+     },
+     "hosts": {
+      "type": "literal",
+      "value": ""
+     },
+     "availabilities": {
+      "type": "literal",
+      "value": "https://wikibase.world/entity/Q1345"
+     },
+     "matches": {
+      "type": "literal",
+      "value": ""
+     }
+    },
+    {
+     "item": {
+      "type": "uri",
+      "value": "https://wikibase.world/entity/Q13"
+     },
+     "urls": {
+      "type": "literal",
+      "value": ""
+     },
+     "hosts": {
+      "type": "literal",
+      "value": ""
+     },
+     "availabilities": {
+      "type": "literal",
+      "value": "https://wikibase.world/entity/Q57 https://wikibase.world/entity/Q999"
+     },
+     "matches": {
+      "type": "literal",
+      "value": ""
+     }
+    }
+   ]
+  }
+ }
+}

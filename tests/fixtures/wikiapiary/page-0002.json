@@ -1,0 +1,87 @@
+{
+ "source": "wikiapiary",
+ "fetched_at": "2026-12-08T00:00:00+00:00",
+ "note": "SYNTHETIC: shaped from the source's code and docs, not captured. Replace with 'emw sources capture' output.",
+ "cursor": {
+  "gcmcontinue": "page|4b4c|1003",
+  "continue": "gcmcontinue||"
+ },
+ "next_cursor": {
+  "rvcontinue": "1003|9",
+  "continue": "gcmcontinue||"
+ },
+ "body": {
+  "continue": {
+   "rvcontinue": "1003|9",
+   "continue": "gcmcontinue||"
+  },
+  "query": {
+   "pages": [
+    {
+     "pageid": 1004,
+     "ns": 0,
+     "title": "Dead Wiki",
+     "revisions": [
+      {
+       "slots": {
+        "main": {
+         "contentmodel": "wikitext",
+         "contentformat": "text/x-wiki",
+         "content": "{{website\n|Name=Dead Wiki\n|URL=http://dead.example.net/\n|API URL=\n|Active=No\n|Defunct=Yes\n|Audited=Yes\n|Error=yes\n}}"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "pageid": 1005,
+     "ns": 0,
+     "title": "Bücher Wiki",
+     "revisions": [
+      {
+       "slots": {
+        "main": {
+         "contentmodel": "wikitext",
+         "contentformat": "text/x-wiki",
+         "content": "{{Website\n|Name=Bücher Wiki\n|URL=https://bücher.example/\n|API URL=https://bücher.example/mw/api.php\n|Active=Yes\n}}\n[[Category:Example]]"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "pageid": 1006,
+     "ns": 0,
+     "title": "Not a site",
+     "revisions": [
+      {
+       "slots": {
+        "main": {
+         "contentmodel": "wikitext",
+         "contentformat": "text/x-wiki",
+         "content": "Just some text, no template."
+        }
+       }
+      }
+     ]
+    },
+    {
+     "pageid": 1007,
+     "ns": 0,
+     "title": "Broken URL",
+     "revisions": [
+      {
+       "slots": {
+        "main": {
+         "contentmodel": "wikitext",
+         "contentformat": "text/x-wiki",
+         "content": "{{Website\n|Name=Broken URL\n|URL=not a url at all\n|API URL=\n|Active=Yes\n}}\n[[Category:Example]]"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

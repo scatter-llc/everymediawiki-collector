@@ -22,9 +22,9 @@ def test_upgrade_is_idempotent(pg_url):
     engine = db.make_engine(pg_url)
     assert db.current_revision(engine) is None
     db.upgrade(engine)
-    assert db.current_revision(engine) == db.head_revision() == "0001"
+    assert db.current_revision(engine) == db.head_revision() is not None
     db.upgrade(engine)
-    assert db.current_revision(engine) == "0001"
+    assert db.current_revision(engine) == db.head_revision()
     engine.dispose()
 
 
@@ -192,9 +192,10 @@ def test_cli_init_db(pg_url, monkeypatch, caplog):
     monkeypatch.setenv("EMW_DATABASE_URL", pg_url)
     caplog.set_level("INFO")
     assert main(["--init-db"]) == 0
-    assert "upgraded from empty to 0001" in caplog.text
+    head = db.head_revision()
+    assert f"upgraded from empty to {head}" in caplog.text
     assert main(["--init-db"]) == 0
-    assert "already at revision 0001" in caplog.text
+    assert f"already at revision {head}" in caplog.text
 
 
 def test_cli_init_db_without_url(monkeypatch):

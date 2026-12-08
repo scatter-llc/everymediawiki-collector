@@ -9,9 +9,9 @@ It reads from the wikis it monitors and from public wiki directories, and
 writes to nothing but its own database. Exporters (Librarybase, Triplespace, a
 WikiApiary-style frontend) are separate programs that read from the database.
 
-> **Status:** phase 1 of 6. Schema, migrations, configuration and domain
-> normalization are done. Source readers (`emw sources sync`), the checker
-> (`emw check`) and `emw report` are not written yet.
+> **Status:** phase 2 of 6. Schema, domain normalization and the source
+> readers (`emw sources sync`) are done. Merging listings into wikis, the
+> checker (`emw check`) and `emw report` are not written yet.
 
 ## Setup
 
@@ -34,6 +34,41 @@ the next three months; it is safe to run on every deploy.
 
 Optional settings live in a TOML file; see `config.example.toml`.
 
+## Sources
+
+`emw sources sync` loads each source into `source_listing`, one row per entry,
+refreshed on every sync (`first_seen` is kept, `last_seen` moves).
+
+| Name | What | How |
+|---|---|---|
+| `wikiapiary` | WikiApiary's `Category:Website` pages | MediaWiki API, `{{Website}}` template parsed from wikitext |
+| `wikimedia` | All Wikimedia wikis, closed and private ones included (flagged) | `action=sitematrix` on Meta-Wiki |
+| `miraheze` | All Miraheze wikis, any state (flagged) | `list=wikidiscover` on Miraheze Meta |
+| `wikibase-world` | Wikibase sites registered on Wikibase World | SPARQL |
+| `wikibase-cloud` | wikibase.cloud hosted Wikibases | its public `/api/wiki` |
+
+```bash
+emw sources list                        # the readers and their endpoints
+emw sources sync                        # all sources
+emw sources sync wikimedia miraheze     # some
+emw sources sync --max-pages 2 wikiapiary   # a trial run (recorded as partial)
+```
+
+Requests to a source host are at least `source_request_interval` seconds apart
+(1 s by default) and send `EveryMediaWikiBot/<version> (+<contact_url>)` as
+User-Agent. 429 and 5xx answers, timeouts and MediaWiki `ratelimited`/`maxlag`
+errors are retried with exponential backoff, honouring `Retry-After`.
+
+Each sync is recorded in `source_sync`. Progress is committed page by page, so a
+sync that fails or is interrupted resumes where it stopped (`--restart` to start
+over). WikiApiary takes over an hour at 1 request per second. Only one sync per
+source runs at a time.
+
+**Captures.** `emw sources capture --out DIR` saves raw source pages as JSON
+without touching the database, and `emw sources sync --from-dir DIR` loads such
+a directory through the same parsers. Use it to record test fixtures, or to
+fetch on one machine and load on another.
+
 ## Data model
 
 | Table | Holds |
@@ -41,6 +76,7 @@ Optional settings live in a TOML file; see `config.example.toml`.
 | `wiki` | One row per wiki: canonical API URL, status (`candidate`, `online`, `unreachable`, `defunct`, `excluded`), schedule and failure count |
 | `wiki_domain` | Every location a wiki answers on: literal domain, *domain key* and *path prefix* |
 | `source_listing` | One row per entry in each source (WikiApiary, Wikimedia, Miraheze, …), with the source's own flags and raw record |
+| `source_sync` | One row per sync run of a source: status, progress, resume cursor |
 | `merge_conflict` | Locations that sources tie to more than one wiki; resolved by hand, never auto-merged |
 | `component`, `wiki_component` | Extensions, skins, libraries and SMW, deduplicated, with validity intervals per wiki |
 | `wiki_fact` | Other siteinfo values (MediaWiki, PHP and database versions, language, server, namespaces, …) with validity intervals |

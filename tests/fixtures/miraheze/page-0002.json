@@ -1,0 +1,35 @@
+{
+ "source": "miraheze",
+ "fetched_at": "2026-12-08T00:00:00+00:00",
+ "note": "SYNTHETIC: shaped from the source's code and docs, not captured. Replace with 'emw sources capture' output.",
+ "cursor": {
+  "wdoffset": 3,
+  "continue": "-||"
+ },
+ "next_cursor": null,
+ "body": {
+  "batchcomplete": true,
+  "query": {
+   "wikidiscover": {
+    "count": 2,
+    "wikis": {
+     "exemptwiki": {
+      "dbname": "exemptwiki",
+      "url": "https://exempt.miraheze.org",
+      "sitename": "Exempt",
+      "public": true,
+      "inactive": "exempt"
+     },
+     "gonewiki": {
+      "dbname": "gonewiki",
+      "url": "https://gone.miraheze.org",
+      "sitename": "Gone",
+      "public": true,
+      "deleted": true,
+      "deletiondate": "2025-05-05T00:00:00Z"
+     }
+    }
+   }
+  }
+ }
+}

@@ -144,3 +144,20 @@ check_log = Table(
     Column("error_class", Text),
     Column("duration_ms", Integer),
 )
+
+source_sync = Table(
+    "source_sync",
+    metadata,
+    Column("id", BigInteger, Identity(always=True), primary_key=True),
+    Column("source", Text, nullable=False),
+    Column("origin", Text, nullable=False),
+    Column("status", Text, nullable=False),
+    Column("started_at", TZ, nullable=False),
+    Column("updated_at", TZ, nullable=False),
+    Column("finished_at", TZ),
+    Column("cursor", JSONB),
+    Column("pages", Integer, nullable=False),
+    Column("listings", Integer, nullable=False),
+    Column("unlocated", Integer, nullable=False),
+    Column("error", Text),
+)

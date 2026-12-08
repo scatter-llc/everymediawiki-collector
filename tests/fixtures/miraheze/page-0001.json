@@ -1,0 +1,51 @@
+{
+ "source": "miraheze",
+ "fetched_at": "2026-12-08T00:00:00+00:00",
+ "note": "SYNTHETIC: shaped from the source's code and docs, not captured. Replace with 'emw sources capture' output.",
+ "cursor": null,
+ "next_cursor": {
+  "wdoffset": 3,
+  "continue": "-||"
+ },
+ "body": {
+  "continue": {
+   "wdoffset": 3,
+   "continue": "-||"
+  },
+  "query": {
+   "wikidiscover": {
+    "count": 3,
+    "wikis": {
+     "metawiki": {
+      "dbname": "metawiki",
+      "url": "https://meta.miraheze.org",
+      "sitename": "Miraheze Meta",
+      "languagecode": "en",
+      "category": "uncategorised",
+      "creationdate": "2015-06-20T00:00:00Z",
+      "public": true,
+      "active": true
+     },
+     "customwiki": {
+      "dbname": "customwiki",
+      "url": "https://wiki.custom-domain.example",
+      "sitename": "Custom Domain Wiki",
+      "languagecode": "en",
+      "public": true,
+      "active": true,
+      "locked": true
+     },
+     "secretwiki": {
+      "dbname": "secretwiki",
+      "url": "https://secret.miraheze.org",
+      "sitename": "Secret",
+      "languagecode": "de",
+      "private": true,
+      "inactive": true,
+      "inactivedate": "2026-01-01T00:00:00Z"
+     }
+    }
+   }
+  }
+ }
+}

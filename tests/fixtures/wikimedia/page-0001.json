@@ -1,0 +1,149 @@
+{
+ "source": "wikimedia",
+ "fetched_at": "2026-12-08T04:30:00+00:00",
+ "note": "Real response from meta.wikimedia.org, trimmed to a few entries.",
+ "cursor": null,
+ "next_cursor": null,
+ "body": {
+  "batchcomplete": true,
+  "sitematrix": {
+   "count": 1073,
+   "0": {
+    "code": "aa",
+    "name": "Qafár af",
+    "site": [
+     {
+      "url": "https://aa.wikipedia.org",
+      "dbname": "aawiki",
+      "code": "wiki",
+      "sitename": "Wikipedia",
+      "closed": true
+     },
+     {
+      "url": "https://aa.wiktionary.org",
+      "dbname": "aawiktionary",
+      "code": "wiktionary",
+      "sitename": "Wiktionary",
+      "closed": true
+     },
+     {
+      "url": "https://aa.wikibooks.org",
+      "dbname": "aawikibooks",
+      "code": "wikibooks",
+      "sitename": "Wikibooks",
+      "closed": true
+     }
+    ],
+    "dir": "ltr",
+    "localname": "Afar"
+   },
+   "73": {
+    "code": "de",
+    "name": "Deutsch",
+    "site": [
+     {
+      "url": "https://de.wikipedia.org",
+      "dbname": "dewiki",
+      "code": "wiki",
+      "sitename": "Wikipedia"
+     },
+     {
+      "url": "https://de.wiktionary.org",
+      "dbname": "dewiktionary",
+      "code": "wiktionary",
+      "sitename": "Wiktionary"
+     }
+    ],
+    "dir": "ltr",
+    "localname": "German"
+   },
+   "85": {
+    "code": "en",
+    "name": "English",
+    "site": [
+     {
+      "url": "https://en.wikipedia.org",
+      "dbname": "enwiki",
+      "code": "wiki",
+      "sitename": "Wikipedia"
+     },
+     {
+      "url": "https://en.wiktionary.org",
+      "dbname": "enwiktionary",
+      "code": "wiktionary",
+      "sitename": "Wiktionary"
+     },
+     {
+      "url": "https://en.wikibooks.org",
+      "dbname": "enwikibooks",
+      "code": "wikibooks",
+      "sitename": "Wikibooks"
+     },
+     {
+      "url": "https://en.wikinews.org",
+      "dbname": "enwikinews",
+      "code": "wikinews",
+      "sitename": "Wikinews",
+      "closed": true
+     }
+    ],
+    "dir": "ltr",
+    "localname": "English"
+   },
+   "specials": [
+    {
+     "url": "https://advisors.wikimedia.org",
+     "dbname": "advisorswiki",
+     "code": "advisors",
+     "lang": "en",
+     "sitename": "Advisors",
+     "private": true
+    },
+    {
+     "url": "https://advisory.wikimedia.org",
+     "dbname": "advisorywiki",
+     "code": "advisory",
+     "lang": "en",
+     "sitename": "Advisory Board",
+     "closed": true
+    },
+    {
+     "url": "https://ae.wikimedia.org",
+     "dbname": "aewikimedia",
+     "code": "aewikimedia",
+     "lang": "en",
+     "sitename": "Wikimedia United Arab Emirates",
+     "fishbowl": true
+    },
+    {
+     "url": "https://commons.wikimedia.org",
+     "dbname": "commonswiki",
+     "code": "commons",
+     "lang": "en",
+     "sitename": "Wikimedia Commons"
+    },
+    {
+     "url": "https://www.mediawiki.org",
+     "dbname": "mediawikiwiki",
+     "code": "mediawiki",
+     "lang": "en",
+     "sitename": "MediaWiki"
+    },
+    {
+     "url": "https://meta.wikimedia.org",
+     "dbname": "metawiki",
+     "code": "meta",
+     "lang": "en",
+     "sitename": "Meta-Wiki"
+    },
+    {
+     "url": "https://www.wikidata.org",
+     "dbname": "wikidatawiki",
+     "code": "wikidata",
+     "lang": "en",
+     "sitename": "Wikipedia"
+    }
+   ]
+  }
+ }
+}
