@@ -106,12 +106,65 @@ def _secondary_locations(row: Any) -> list[tuple[str, Location]]:
     return out
 
 
-def merge(engine: Engine, settings: Settings) -> MergeResult:
-    """Merge all located listings into wikis. One merge runs at a time."""
+def lock_locations(conn: Connection, wait: bool = True) -> bool:
+    """Take the transaction lock that guards which wiki holds which location.
+
+    The merge and the checker (when a wiki reports a new location of its own)
+    both take it, so no location is ever handed to two wikis.
+    """
+    if wait:
+        conn.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": LOCK_KEY})
+        return True
+    return conn.execute(text("SELECT pg_try_advisory_xact_lock(hashtext(:k))"), {"k": LOCK_KEY}).scalar_one()
+
+
+def merge(engine: Engine, settings: Settings, *, wait: bool = True) -> MergeResult:
+    """Merge all located listings into wikis. One merge runs at a time; a second one waits
+    (or, with ``wait=False``, raises ``RuntimeError``)."""
     with engine.begin() as conn:
-        if not conn.execute(text("SELECT pg_try_advisory_xact_lock(hashtext(:k))"), {"k": LOCK_KEY}).scalar_one():
+        if not lock_locations(conn, wait):
             raise RuntimeError("Another merge is running")
         return _merge(conn, settings)
+
+
+def attach_location(conn: Connection, wiki_id: int, loc: Location, learned_from: str) -> str:
+    """Add a location to a wiki, unless another wiki holds it.
+
+    Returns ``"present"``, ``"added"`` or ``"conflict"`` (recorded in ``merge_conflict``).
+    Call inside a transaction; takes the location lock only when the location is new to the wiki.
+    """
+    key = loc.key
+    own = conn.execute(
+        select(wiki_domain.c.domain).where(
+            wiki_domain.c.wiki_id == wiki_id, wiki_domain.c.domain_key == key[0], wiki_domain.c.path == key[1]
+        )
+    ).scalars().all()
+    if not own:
+        lock_locations(conn)
+        holders = set(conn.execute(
+            select(wiki_domain.c.wiki_id).where(wiki_domain.c.domain_key == key[0], wiki_domain.c.path == key[1])
+        ).scalars())
+        if holders - {wiki_id}:
+            ids = sorted(holders | {wiki_id})
+            already = conn.execute(
+                select(merge_conflict.c.id).where(
+                    merge_conflict.c.domain_key == key[0], merge_conflict.c.path == key[1],
+                    merge_conflict.c.resolved_at.is_(None), merge_conflict.c.wiki_ids == ids,
+                )
+            ).first()
+            if already is None:
+                conn.execute(insert(merge_conflict).values(
+                    domain_key=key[0], path=key[1], wiki_ids=ids, sources=[learned_from],
+                    detail={"wiki_id": wiki_id, "domain": loc.domain.literal, "learned_from": learned_from},
+                ))
+            return "conflict"
+    stmt = pg_insert(wiki_domain).values(
+        wiki_id=wiki_id, domain=loc.domain.literal, domain_key=key[0], path=key[1], learned_from=learned_from,
+    )
+    conn.execute(stmt.on_conflict_do_update(
+        index_elements=["wiki_id", "domain", "path"], set_={"last_seen": func.now()},
+    ))
+    return "present" if loc.domain.literal in own else "added"
 
 
 def _merge(conn: Connection, settings: Settings) -> MergeResult:

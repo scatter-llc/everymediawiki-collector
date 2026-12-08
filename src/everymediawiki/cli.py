@@ -6,7 +6,9 @@
     emw sources merge                      merge loaded listings into wikis
     emw sources capture --out DIR [NAME ...]  save raw source pages (fixtures)
 
-``check`` and ``report`` are added in later phases.
+    emw check [--limit N] [--all | --wiki ID ...]  check due wikis
+
+``report`` is added in a later phase.
 """
 
 from __future__ import annotations
@@ -56,6 +58,13 @@ def build_parser() -> argparse.ArgumentParser:
     sync.add_argument("--no-merge", action="store_true", help="only load listings; don't merge them into wikis")
 
     sources_cmd.add_parser("merge", help="merge loaded listings into wikis (run by 'sync' too)")
+
+    check = commands.add_parser("check", help="check due wikis through their own API")
+    check.add_argument("--due", action="store_true", help="check wikis whose next check is due (the default)")
+    check.add_argument("--all", action="store_true", help="ignore the schedule: check every wiki not excluded")
+    check.add_argument("--wiki", type=int, nargs="+", metavar="ID", help="check these wikis only (even if excluded)")
+    check.add_argument("--limit", type=int, metavar="N", help="check at most N wikis")
+    check.add_argument("--concurrency", type=int, metavar="N", help="requests in flight at once (default from config)")
 
     cap = sources_cmd.add_parser("capture", help="save raw source pages as JSON files")
     cap.add_argument("names", **names)
@@ -136,6 +145,38 @@ def _print_merge(result) -> None:
         print(f"  ... and {len(result.conflicts) - 20} more (see the merge_conflict table)")
 
 
+def cmd_check(args, settings: Settings) -> int:
+    import asyncio
+    from dataclasses import replace
+
+    from .checker import run_checks
+
+    if args.due and args.all:
+        log.error("--due and --all contradict each other")
+        return 2
+    if args.concurrency:
+        settings = replace(settings, check_concurrency=args.concurrency)
+    engine = _engine(settings)
+    if not _schema_ready(engine):
+        return 2
+    summary = asyncio.run(run_checks(
+        engine, settings, limit=args.limit, ignore_schedule=args.all, wiki_ids=args.wiki,
+    ))
+    parts = [f"{n} {o}" for o, n in sorted(summary.outcomes.items())]
+    print(f"check: {summary.checked} wiki(s): {', '.join(parts) or 'none due'}; "
+          f"{summary.newly_online} newly online, {len(summary.newly_defunct)} newly defunct")
+    if summary.errors:
+        print("  errors: " + ", ".join(f"{k} {v}" for k, v in summary.errors.most_common()))
+    if summary.newly_defunct:
+        shown = summary.newly_defunct[:20]
+        print(f"  newly defunct: {', '.join(map(str, shown))}" + (" ..." if len(summary.newly_defunct) > 20 else ""))
+    if summary.lost_lease:
+        print(f"  {summary.lost_lease} result(s) not recorded: lease lost (another worker took over)")
+    if summary.outcomes.get("skipped"):
+        print("  skipped checks failed on our side (e.g. a proxy refused); those wikis are unchanged")
+    return 0
+
+
 def cmd_sources_merge(settings: Settings) -> int:
     engine = _engine(settings)
     if not _schema_ready(engine):
@@ -197,6 +238,8 @@ def main(argv: list[str] | None = None) -> int:
             code = cmd_init_db(settings)
             if code or args.command is None:
                 return code
+        if args.command == "check":
+            return cmd_check(args, settings)
         if args.command == "sources":
             if args.sources_command == "list":
                 return cmd_sources_list()

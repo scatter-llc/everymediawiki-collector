@@ -190,7 +190,7 @@ def test_one_merge_at_a_time(engine):
     with engine.connect() as other:
         other.execute(text("SELECT pg_advisory_lock(hashtext('everymediawiki:merge'))"))
         with pytest.raises(RuntimeError, match="Another merge"):
-            merge(engine, SETTINGS)
+            merge(engine, SETTINGS, wait=False)
         other.execute(text("SELECT pg_advisory_unlock_all()"))
 
 

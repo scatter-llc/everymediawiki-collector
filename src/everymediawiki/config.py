@@ -37,6 +37,26 @@ class Settings:
     exclude_domains: tuple[str, ...] = field(default=("fandom.com", "wikia.com", "wikia.org"))
     """Domains (and their subdomains) whose wikis are recorded but never checked."""
 
+    # --- checker ---
+    check_concurrency: int = 50
+    """Requests in flight at once, across all hosts."""
+    check_pending: int = 2000
+    """Wikis claimed and waiting at once; more than check_concurrency, so a busy farm doesn't stall the rest."""
+    host_interval: float = 1.0
+    """Seconds between requests to one host, and to one IP address."""
+    check_timeout: float = 20.0
+    max_response_bytes: int = 5_000_000
+    dns_precheck: bool = True
+    check_interval_days: float = 7.0
+    stable_interval_days: float = 30.0
+    stable_sources: tuple[str, ...] = field(default=("wikimedia",))
+    """Wikis listed by these sources are checked every stable_interval_days."""
+    retry_delays_days: tuple[float, ...] = field(default=(1.0, 3.0, 7.0))
+    """Delay before the next check after the 1st, 2nd, ... consecutive failure."""
+    private_recheck_days: float = 30.0
+    defunct_recheck_days: float = 90.0
+    lease_minutes: float = 120.0
+
     @property
     def user_agent(self) -> str:
         return f"EveryMediaWikiBot/{__version__} (+{self.contact_url})"
@@ -71,7 +91,7 @@ def load_settings(path: str | os.PathLike[str] | None = None) -> Settings:
                 f"Put the database URL in {ENV_DATABASE_URL}, not in {path}: it holds a password."
             )
         values.update(data)
-        for key in ("exclude_sources", "exclude_domains"):
+        for key in ("exclude_sources", "exclude_domains", "stable_sources", "retry_delays_days"):
             if key in values:
                 values[key] = tuple(values[key])  # type: ignore[arg-type]
 

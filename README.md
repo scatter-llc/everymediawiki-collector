@@ -9,9 +9,8 @@ It reads from the wikis it monitors and from public wiki directories, and
 writes to nothing but its own database. Exporters (Librarybase, Triplespace, a
 WikiApiary-style frontend) are separate programs that read from the database.
 
-> **Status:** phase 3 of 6. Schema, domain normalization, the source readers
-> and merging listings into wikis (`emw sources sync`) are done. The checker
-> (`emw check`) and `emw report` are not written yet.
+> **Status:** phase 4 of 6. Sources, merging and the checker (`emw check`)
+> are done. `emw report`, scheduling units and packaging are not written yet.
 
 ## Setup
 
@@ -100,6 +99,59 @@ full in `src/everymediawiki/merge.py`:
   later replaces it with the wiki's own `sitename`.
 
 The merge is idempotent and runs one at a time.
+
+## Checking wikis
+
+```bash
+emw check                 # every wiki whose next check is due
+emw check --limit 100     # at most 100
+emw check --wiki 12 345   # these wikis now, whatever their schedule (even excluded ones)
+emw check --all           # every wiki that isn't excluded, ignoring the schedule
+```
+
+Each check is one `action=query&meta=siteinfo` request
+(`general|statistics|extensions|skins|libraries|namespaces|interwikimap`), plus
+`action=smwinfo` for wikis running Semantic MediaWiki.
+
+**Finding the API.** A wiki is checked at its known API URL, then at API URLs
+its sources gave. A wiki never reached before, or whose host answers but not at
+its known API URL any more, is looked for: the `EditURI` link in its home page
+head, then `<base>/w/api.php` and `<base>/api.php`. At most 8 requests per wiki.
+
+**Politeness.** One request at a time per host and per IP address (so farms
+never get bursts, custom domains included), at least `host_interval` seconds
+apart; `check_concurrency` requests in flight overall. Hosts are resolved first
+(`dns_precheck`) and unresolvable ones fail without a request. 429 and 503 are
+retried after `Retry-After`, cooling the host down; nothing else is retried
+within a run. Responses over `max_response_bytes` are dropped. Reads only.
+
+**Outcomes and schedule.**
+
+| Outcome | Status | Next check |
+|---|---|---|
+| answers `siteinfo` | `online` | after `check_interval_days` (7), or `stable_interval_days` (30) for wikis listed by `stable_sources` (Wikimedia) |
+| `readapidenied` | `unreachable`, reason `private` | after `private_recheck_days` (30); not a failure |
+| fails | `unreachable`, reason = the error | after `retry_delays_days` (1, then 3 days) |
+| fails `defunct_after_failures` (3) times in a row | `defunct` | after `defunct_recheck_days` (90), so revivals are noticed |
+| a local proxy refused | unchanged (`skipped` in `check_log`) | unchanged |
+
+All delays get ±10% jitter. A success resets the failure count.
+
+**What is stored, change-only.** `wiki_fact` gets MediaWiki, PHP and database
+versions, language, server, paths, site name, logo, skins, namespaces, the
+interwiki map (prefix → URL) and SMW statistics; `wiki_component` gets
+extensions, skins and libraries with their versions; `statistics` gets a row
+when the counts differ from the last one. Values that change on every request
+are not stored: request time, `max-page-id`, git hashes (Wikimedia's
+`vcs-version` changes every deployment; `mw_version` shows the deployment), and
+database patch versions (replicas differ; `10.11.16-MariaDB` is stored as
+`10.11 (MariaDB)`). The wiki's own `server` becomes one of its locations unless
+another wiki holds it, which is recorded as a conflict.
+
+**Several workers.** Wikis are claimed with a lease (`lease_minutes`), so `emw
+check` can run on several machines at once; a worker whose lease ran out does
+not record its late result. A run keeps up to `check_pending` wikis claimed, so
+a farm being checked at one request per second doesn't hold up the rest.
 
 ## Data model
 

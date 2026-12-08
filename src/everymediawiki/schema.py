@@ -145,6 +145,8 @@ check_log = Table(
     Column("http_status", Integer),
     Column("error_class", Text),
     Column("duration_ms", Integer),
+    Column("api_url", Text),
+    Column("detail", Text),
 )
 
 source_sync = Table(

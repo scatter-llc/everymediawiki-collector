@@ -1,0 +1,2746 @@
+{
+ "url": "https://aa.wikipedia.org/w/api.php",
+ "fetched_at": "2026-12-08T05:35:00+00:00",
+ "note": "Real response, interwikimap trimmed to 8 entries.",
+ "body": {
+  "batchcomplete": true,
+  "query": {
+   "general": {
+    "mainpage": "Main Page",
+    "base": "https://aa.wikipedia.org/wiki/Main_Page",
+    "sitename": "Wikipedia",
+    "mainpageisdomainroot": false,
+    "logo": "//aa.wikipedia.org/static/images/project-logos/aawiki.png",
+    "generator": "MediaWiki 1.48.0-wmf.7",
+    "phpversion": "8.5.13",
+    "phpsapi": "fpm-fcgi",
+    "dbtype": "mysql",
+    "dbversion": "10.11.18-MariaDB-log",
+    "imagewhitelistenabled": false,
+    "langconversion": true,
+    "linkconversion": true,
+    "titleconversion": true,
+    "linkprefixcharset": "",
+    "linkprefix": "",
+    "linktrail": "/^([a-z]+)(.*)$/sD",
+    "legaltitlechars": " %!\"$&'()*,\\-.\\/0-9:;=?@A-Z\\\\^_`a-z~\\x80-\\xFF+",
+    "invalidusernamechars": "@:>=",
+    "allunicodefixes": false,
+    "git-hash": "47bdbac4541edfff6ce5f16fb315ce44887b6334",
+    "git-branch": "wmf/1.48.0-wmf.7",
+    "case": "first-letter",
+    "lang": "aa",
+    "fallback": [
+     {
+      "code": "en"
+     }
+    ],
+    "rtl": false,
+    "fallback8bitEncoding": "windows-1252",
+    "readonly": false,
+    "writeapi": true,
+    "maxarticlesize": 2097152,
+    "timezone": "UTC",
+    "timeoffset": 0,
+    "articlepath": "/wiki/$1",
+    "scriptpath": "/w",
+    "script": "/w/index.php",
+    "variantarticlepath": false,
+    "server": "//aa.wikipedia.org",
+    "servername": "aa.wikipedia.org",
+    "wikiid": "aawiki",
+    "time": "2026-12-08T05:31:51Z",
+    "misermode": true,
+    "uploadsenabled": true,
+    "maxuploadsize": 5368709120,
+    "minuploadchunksize": 1024,
+    "galleryoptions": {
+     "imagesPerRow": 0,
+     "imageWidth": 120,
+     "imageHeight": 120,
+     "captionLength": true,
+     "showBytes": true,
+     "mode": "traditional",
+     "showDimensions": true
+    },
+    "thumblimits": {
+     "0": 180,
+     "1": 250,
+     "2": 400
+    },
+    "imagelimits": {
+     "0": {
+      "width": 320,
+      "height": 240
+     },
+     "1": {
+      "width": 640,
+      "height": 480
+     },
+     "2": {
+      "width": 800,
+      "height": 600
+     },
+     "3": {
+      "width": 1024,
+      "height": 768
+     },
+     "4": {
+      "width": 1280,
+      "height": 1024
+     },
+     "5": {
+      "width": 2560,
+      "height": 2048
+     }
+    },
+    "favicon": "https://aa.wikipedia.org/static/favicon/wikipedia.ico",
+    "centralidlookupprovider": "CentralAuth",
+    "allcentralidlookupproviders": [
+     "CentralAuth",
+     "local"
+    ],
+    "interwikimagic": true,
+    "magiclinks": {
+     "ISBN": true,
+     "PMID": true,
+     "RFC": true
+    },
+    "categorycollation": "uppercase",
+    "nofollowlinks": true,
+    "nofollownsexceptions": [],
+    "nofollowdomainexceptions": [
+     "mediawiki.org",
+     "wikibooks.org",
+     "wikimedia.com",
+     "wikimedia.org",
+     "wikinews.org",
+     "wikipedia.org",
+     "wikiquote.org",
+     "wikisource.org",
+     "wikiversity.org",
+     "wiktionary.org",
+     "wikivoyage.org",
+     "wikidata.org",
+     "wikifunctions.org",
+     "tools.wmflabs.org",
+     "toolforge.org",
+     "etherpad.wmflabs.org"
+    ],
+    "externallinktarget": false,
+    "wmf-config": {
+     "wmfMasterDatacenter": "codfw",
+     "wmfEtcdLastModifiedIndex": 3991978
+    },
+    "citeresponsivereferences": false,
+    "max-page-id": 2402,
+    "linter": {
+     "high": [
+      "deletable-table-tag",
+      "duplicate-ids",
+      "html5-misnesting",
+      "misc-tidy-replacement-issues",
+      "multiline-html-table-in-list",
+      "multiple-unclosed-formatting-tags",
+      "pwrap-bug-workaround",
+      "self-closed-tag",
+      "template-arg-in-extension-tag",
+      "tidy-font-bug",
+      "tidy-whitespace-bug",
+      "unclosed-quotes-in-heading"
+     ],
+     "medium": [
+      "bogus-image-options",
+      "fostered",
+      "misnested-tag",
+      "multi-colon-escape",
+      "wikilink-in-extlink"
+     ],
+     "low": [
+      "empty-heading",
+      "missing-end-tag",
+      "missing-end-tag-in-heading",
+      "night-mode-unaware-background-color",
+      "obsolete-tag",
+      "pre-expansion",
+      "stripped-tag"
+     ]
+    },
+    "mobileserver": "https://aa.wikipedia.org",
+    "pageviewservice-supported-metrics": {
+     "pageviews": {
+      "pageviews": true,
+      "uniques": false
+     },
+     "siteviews": {
+      "pageviews": true,
+      "uniques": true
+     },
+     "mostviewed": {
+      "pageviews": true,
+      "uniques": false
+     }
+    },
+    "readinglists-config": {
+     "maxListsPerUser": 100,
+     "maxEntriesPerList": 5000,
+     "deletedRetentionDays": 30
+    }
+   },
+   "statistics": {
+    "pages": 508,
+    "articles": 0,
+    "edits": 4694,
+    "images": 0,
+    "users": 4389,
+    "activeusers": 1,
+    "admins": 1,
+    "jobs": 0,
+    "cirrussearch-article-words": 0,
+    "queued-massmessages": 0
+   },
+   "extensions": [
+    {
+     "type": "media",
+     "name": "PagedTiffHandler",
+     "descriptionmsg": "tiff-desc",
+     "author": "[http://www.hallowelt.biz HalloWelt! Medienwerkstatt GmbH], Sebastian Ulbricht, Daniel Lynge, Marc Reymann, Markus Glaser for Wikimedia Deutschland",
+     "url": "https://www.mediawiki.org/wiki/Extension:PagedTiffHandler",
+     "vcs-system": "git",
+     "vcs-version": "0dd1254beafb560f2cd76923c1997fb7d4aacda8",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/PagedTiffHandler/+/0dd1254beafb560f2cd76923c1997fb7d4aacda8",
+     "vcs-date": "2026-11-19T01:16:54Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/PagedTiffHandler"
+    },
+    {
+     "type": "media",
+     "name": "TimedMediaHandler",
+     "namemsg": "timedmediahandler-extensionname",
+     "descriptionmsg": "timedmediahandler-desc",
+     "author": "Michael Dale, Jan Gerber, Derk-Jan Hartman, Brooke Vibber, Tim Starling, ...",
+     "url": "https://www.mediawiki.org/wiki/Extension:TimedMediaHandler",
+     "version": "0.6.0",
+     "vcs-system": "git",
+     "vcs-version": "e30fc6b6da03fa742c3c684b99b361113ebd26bf",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/TimedMediaHandler/+/e30fc6b6da03fa742c3c684b99b361113ebd26bf",
+     "vcs-date": "2026-12-01T09:36:27Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/TimedMediaHandler"
+    },
+    {
+     "type": "media",
+     "name": "PDF Handler",
+     "descriptionmsg": "pdf-desc",
+     "author": "Martin Seidel, Mike Połtyn",
+     "url": "https://www.mediawiki.org/wiki/Extension:PdfHandler",
+     "vcs-system": "git",
+     "vcs-version": "b4aaf959b1ab5dfd12f3ba885bb5e5e04e809629",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/PdfHandler/+/b4aaf959b1ab5dfd12f3ba885bb5e5e04e809629",
+     "vcs-date": "2026-11-30T07:35:24Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/PDF_Handler"
+    },
+    {
+     "type": "media",
+     "name": "3D",
+     "namemsg": "3d",
+     "descriptionmsg": "3d-desc",
+     "author": "Gilles Dubuc",
+     "url": "https://www.mediawiki.org/wiki/Extension:3D",
+     "version": "0.0.1",
+     "vcs-system": "git",
+     "vcs-version": "9d3ea849f1ebb3aafe7d4f75228d41ef018ea488",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/3D/+/9d3ea849f1ebb3aafe7d4f75228d41ef018ea488",
+     "vcs-date": "2026-11-19T12:14:07Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/3D"
+    },
+    {
+     "type": "skin",
+     "name": "Vector",
+     "namemsg": "vector-specialversion-name",
+     "descriptionmsg": "vector-skin-desc",
+     "author": "[https://www.mediawiki.org/wiki/Readers/Web/Team Readers Web Team], Trevor Parscal, Roan Kattouw, Alex Hollender, Bernard Wang, Clare Ming, Jan Drewniak, Jon Robson, Nick Ray, Sam Smith, Stephen Niedzielski, Volker E.",
+     "url": "https://www.mediawiki.org/wiki/Skin:Vector",
+     "version": "1.0.0",
+     "vcs-system": "git",
+     "vcs-version": "f9c55281ea30d45ac3cdd1e929a1ea7bdb14ed5a",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/skins/Vector/+/f9c55281ea30d45ac3cdd1e929a1ea7bdb14ed5a",
+     "vcs-date": "2026-11-30T23:39:56Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/Vector"
+    },
+    {
+     "type": "skin",
+     "name": "MonoBook",
+     "namemsg": "skinname-monobook",
+     "descriptionmsg": "monobook-desc",
+     "author": "Gabriel Wicke, Isarra Yos, ...",
+     "url": "https://www.mediawiki.org/wiki/Skin:MonoBook",
+     "vcs-system": "git",
+     "vcs-version": "3c7fd28fa59c226edc854c696cf5ac6051cde52a",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/skins/MonoBook/+/3c7fd28fa59c226edc854c696cf5ac6051cde52a",
+     "vcs-date": "2026-11-19T17:35:49Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/MonoBook"
+    },
+    {
+     "type": "skin",
+     "name": "Modern",
+     "namemsg": "skinname-modern",
+     "descriptionmsg": "modern-desc",
+     "author": "River Tarnell, ...",
+     "url": "https://www.mediawiki.org/wiki/Skin:Modern",
+     "vcs-system": "git",
+     "vcs-version": "26d6ee2ffae97061cce70f711f9a1bc399da73f4",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/skins/Modern/+/26d6ee2ffae97061cce70f711f9a1bc399da73f4",
+     "vcs-date": "2026-11-19T03:56:30Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/Modern"
+    },
+    {
+     "type": "skin",
+     "name": "Cologne Blue",
+     "namemsg": "skinname-cologneblue",
+     "descriptionmsg": "cologneblue-desc",
+     "author": "Lee Daniel Crocker, ...",
+     "url": "https://www.mediawiki.org/wiki/Skin:Cologne_Blue",
+     "vcs-system": "git",
+     "vcs-version": "f478428c37f826ab599641323fcdd3147d4518e4",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/skins/CologneBlue/+/f478428c37f826ab599641323fcdd3147d4518e4",
+     "vcs-date": "2026-11-25T16:49:43Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/Cologne_Blue"
+    },
+    {
+     "type": "skin",
+     "name": "Timeless",
+     "namemsg": "skinname-timeless",
+     "descriptionmsg": "timeless-desc",
+     "author": "Isarra Yos",
+     "url": "https://www.mediawiki.org/wiki/Skin:Timeless",
+     "version": "0.9.1",
+     "vcs-system": "git",
+     "vcs-version": "0d48faf33793d5de8e0ef5aa8395eb141a7bd32a",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/skins/Timeless/+/0d48faf33793d5de8e0ef5aa8395eb141a7bd32a",
+     "vcs-date": "2026-11-25T21:55:11Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/Timeless"
+    },
+    {
+     "type": "skin",
+     "name": "MinervaNeue",
+     "namemsg": "skinname-minerva",
+     "descriptionmsg": "minerva-skin-desc",
+     "author": "[https://www.mediawiki.org/wiki/Readers/Web/Team Readers Web Team], Alex Hollender, Bahodir Mansurov, Florian Schmidt, Jan Drewniak, Joaquin Hernandez, Jon Robson, Juliusz Gonera, Piotr Miazga, Ryan Kaldari, Nick Ray, Sam Smith, Stephen Niedzielski, Volker E.",
+     "url": "https://www.mediawiki.org/wiki/Skin:MinervaNeue",
+     "vcs-system": "git",
+     "vcs-version": "7d83e066519c17a2b13fe0f27367bd64d9db7c71",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/skins/MinervaNeue/+/7d83e066519c17a2b13fe0f27367bd64d9db7c71",
+     "vcs-date": "2026-11-30T19:07:31Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/MinervaNeue"
+    },
+    {
+     "type": "parserhook",
+     "name": "EasyTimeline",
+     "descriptionmsg": "timeline-desc",
+     "author": "Erik Zachte",
+     "url": "https://www.mediawiki.org/wiki/Extension:EasyTimeline",
+     "vcs-system": "git",
+     "vcs-version": "b3e1473cb968748da655bfcbc783bb58d45f5bee",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/timeline/+/b3e1473cb968748da655bfcbc783bb58d45f5bee",
+     "vcs-date": "2026-11-23T07:35:18Z",
+     "license-name": "GPL-2.0-only",
+     "license": "/wiki/Special:Version/License/EasyTimeline"
+    },
+    {
+     "type": "parserhook",
+     "name": "WikiHiero",
+     "descriptionmsg": "wikihiero-desc",
+     "author": "Guillaume Blanchard, Max Semenik",
+     "url": "https://www.mediawiki.org/wiki/Extension:WikiHiero",
+     "version": "1.1",
+     "vcs-system": "git",
+     "vcs-version": "a3c464d3011b18de26a616e69a902cf398d3a461",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/wikihiero/+/a3c464d3011b18de26a616e69a902cf398d3a461",
+     "vcs-date": "2026-11-19T12:55:55Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/WikiHiero"
+    },
+    {
+     "type": "parserhook",
+     "name": "CharInsert",
+     "descriptionmsg": "charinsert-desc",
+     "author": "Brooke Vibber",
+     "url": "https://www.mediawiki.org/wiki/Extension:CharInsert",
+     "vcs-system": "git",
+     "vcs-version": "d37d3bfadc49ac492acb414f5e57e81a2c35d26c",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/CharInsert/+/d37d3bfadc49ac492acb414f5e57e81a2c35d26c",
+     "vcs-date": "2026-11-25T16:52:15Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/CharInsert"
+    },
+    {
+     "type": "parserhook",
+     "name": "ParserFunctions",
+     "descriptionmsg": "pfunc_desc",
+     "author": "Tim Starling, Robert Rohde, Ross McClure, Juraj Simlovic",
+     "url": "https://www.mediawiki.org/wiki/Extension:ParserFunctions",
+     "version": "1.6.1",
+     "vcs-system": "git",
+     "vcs-version": "4b9a0b8f88a949a59e0fc06530264ad52b2cf9a7",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/ParserFunctions/+/4b9a0b8f88a949a59e0fc06530264ad52b2cf9a7",
+     "vcs-date": "2026-11-28T16:04:17Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/ParserFunctions"
+    },
+    {
+     "type": "parserhook",
+     "name": "Cite",
+     "descriptionmsg": "cite-desc",
+     "author": "Ævar Arnfjörð Bjarmason, Andrew Garrett, Brooke Vibber, Ed Sanders, Marius Hoch, Steve Sanbeg, Trevor Parscal, ...",
+     "url": "https://www.mediawiki.org/wiki/Extension:Cite",
+     "vcs-system": "git",
+     "vcs-version": "f595190778f920421f258df35f0f3b5d4b634520",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Cite/+/f595190778f920421f258df35f0f3b5d4b634520",
+     "vcs-date": "2026-12-01T00:37:26Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/Cite",
+     "credits": "/wiki/Special:Version/Credits/Cite"
+    },
+    {
+     "type": "parserhook",
+     "name": "InputBox",
+     "descriptionmsg": "inputbox-desc",
+     "author": "Erik Moeller, Leonardo Pimenta, Rob Church, Trevor Parscal, DaSch",
+     "url": "https://www.mediawiki.org/wiki/Extension:InputBox",
+     "version": "0.3.0",
+     "vcs-system": "git",
+     "vcs-version": "4580aab49d80d07cf2bb2f2319611b8f8dfc41d3",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/InputBox/+/4580aab49d80d07cf2bb2f2319611b8f8dfc41d3",
+     "vcs-date": "2026-11-24T07:38:17Z",
+     "license-name": "MIT",
+     "license": "/wiki/Special:Version/License/InputBox"
+    },
+    {
+     "type": "parserhook",
+     "name": "ImageMap",
+     "descriptionmsg": "imagemap_desc",
+     "author": "Tim Starling, Arlo Breault",
+     "url": "https://www.mediawiki.org/wiki/Extension:ImageMap",
+     "vcs-system": "git",
+     "vcs-version": "c323e6dad3c6c32654e33cc37b0a2dba4501b527",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/ImageMap/+/c323e6dad3c6c32654e33cc37b0a2dba4501b527",
+     "vcs-date": "2026-11-19T00:01:18Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/ImageMap"
+    },
+    {
+     "type": "parserhook",
+     "name": "SyntaxHighlight",
+     "descriptionmsg": "syntaxhighlight-desc",
+     "author": "Brooke Vibber, Tim Starling, Rob Church, Niklas Laxström, Ori Livneh, Ed Sanders",
+     "url": "https://www.mediawiki.org/wiki/Extension:SyntaxHighlight",
+     "version": "2.0",
+     "vcs-system": "git",
+     "vcs-version": "f7f2af83dfe312237e599056781f279c8c91e77e",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/SyntaxHighlight_GeSHi/+/f7f2af83dfe312237e599056781f279c8c91e77e",
+     "vcs-date": "2026-11-19T12:55:55Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/SyntaxHighlight"
+    },
+    {
+     "type": "parserhook",
+     "name": "Poem",
+     "descriptionmsg": "poem-desc",
+     "author": "Nikola Smolenski, Brooke Vibber, Steve Sanbeg",
+     "url": "https://www.mediawiki.org/wiki/Extension:Poem",
+     "vcs-system": "git",
+     "vcs-version": "0a0a3059d4f6648f813152d40ca3af6a050ec56d",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Poem/+/0a0a3059d4f6648f813152d40ca3af6a050ec56d",
+     "vcs-date": "2026-11-19T01:29:10Z",
+     "license-name": "CC0-1.0",
+     "license": "/wiki/Special:Version/License/Poem"
+    },
+    {
+     "type": "parserhook",
+     "name": "CategoryTree",
+     "descriptionmsg": "categorytree-desc",
+     "author": "Daniel Kinzler",
+     "url": "https://www.mediawiki.org/wiki/Extension:CategoryTree",
+     "vcs-system": "git",
+     "vcs-version": "5707935a9d02879a7369ee05292b2fab30f2b98b",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/CategoryTree/+/5707935a9d02879a7369ee05292b2fab30f2b98b",
+     "vcs-date": "2026-11-30T07:35:08Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/CategoryTree"
+    },
+    {
+     "type": "parserhook",
+     "name": "LabeledSectionTransclusion",
+     "namemsg": "lst-extensionname",
+     "descriptionmsg": "lst-desc",
+     "author": "Steve Sanbeg",
+     "url": "https://www.mediawiki.org/wiki/Extension:Labeled_Section_Transclusion",
+     "vcs-system": "git",
+     "vcs-version": "ac7750ae0d788c6a229938eefb01ddf9ac7f12c3",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/LabeledSectionTransclusion/+/ac7750ae0d788c6a229938eefb01ddf9ac7f12c3",
+     "vcs-date": "2026-11-30T23:00:56Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/LabeledSectionTransclusion"
+    },
+    {
+     "type": "parserhook",
+     "name": "Score",
+     "descriptionmsg": "score-desc",
+     "author": "Alexander Klauer, Étienne Beaulé",
+     "url": "https://www.mediawiki.org/wiki/Extension:Score",
+     "version": "0.3.0",
+     "vcs-system": "git",
+     "vcs-version": "49d9decb8f46154c438b9417322300cbf9dae3ec",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Score/+/49d9decb8f46154c438b9417322300cbf9dae3ec",
+     "vcs-date": "2026-11-30T07:35:27Z",
+     "license-name": "GPL-3.0-or-later",
+     "license": "/wiki/Special:Version/License/Score"
+    },
+    {
+     "type": "parserhook",
+     "name": "TemplateStyles",
+     "namemsg": "templatestyles",
+     "descriptionmsg": "templatestyles-desc",
+     "author": "Brad Jorsch, Marc A. Pelletier",
+     "url": "https://www.mediawiki.org/wiki/Extension:TemplateStyles",
+     "version": "1.0",
+     "vcs-system": "git",
+     "vcs-version": "9749c9200bc658aef4ab54df32a13722ca0ad6d0",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/TemplateStyles/+/9749c9200bc658aef4ab54df32a13722ca0ad6d0",
+     "vcs-date": "2026-11-19T02:28:31Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/TemplateStyles"
+    },
+    {
+     "type": "parserhook",
+     "name": "TemplateData",
+     "descriptionmsg": "templatedata-desc",
+     "author": "Timo Tijhof, Moriel Schottlender, James D. Forrester, Trevor Parscal, Bartosz Dziewoński, Marielle Volz, Sam Wilson, [https://www.mediawiki.org/wiki/User:TheresNoTime-WMF Sammy Fox], ...",
+     "url": "https://www.mediawiki.org/wiki/Extension:TemplateData",
+     "version": "0.2.0",
+     "vcs-system": "git",
+     "vcs-version": "efa7ddce9c407b66d5e654108255547cd3226c16",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/TemplateData/+/efa7ddce9c407b66d5e654108255547cd3226c16",
+     "vcs-date": "2026-11-30T07:35:30Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/TemplateData"
+    },
+    {
+     "type": "parserhook",
+     "name": "Math",
+     "descriptionmsg": "math-desc",
+     "author": "Tomasz Wegrzanowski, Brooke Vibber, Moritz Schubotz, Derk-Jan Hartman, André Greiner-Petter, Johannes Stegmüller, Frederik Hennecke",
+     "url": "https://www.mediawiki.org/wiki/Extension:Math",
+     "vcs-system": "git",
+     "vcs-version": "fe82dcc3d04cce140f8f82f4598a5dd1384a2aa5",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Math/+/fe82dcc3d04cce140f8f82f4598a5dd1384a2aa5",
+     "vcs-date": "2026-11-25T12:19:47Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/Math"
+    },
+    {
+     "type": "parserhook",
+     "name": "Babel",
+     "descriptionmsg": "babel-desc",
+     "author": "Robert Leverington, Thiemo Kreuz, Kunal Mehta, Nikerabbit, Amir Aharoni, Ricordisamoa",
+     "url": "https://www.mediawiki.org/wiki/Extension:Babel",
+     "vcs-system": "git",
+     "vcs-version": "254df55a4e09ad423fbb85d0aa3a8d7be75fdf5d",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Babel/+/254df55a4e09ad423fbb85d0aa3a8d7be75fdf5d",
+     "vcs-date": "2026-11-25T07:34:51Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/Babel"
+    },
+    {
+     "type": "parserhook",
+     "name": "Scribunto",
+     "descriptionmsg": "scribunto-desc",
+     "author": "Victor Vasiliev, Tim Starling, Brad Jorsch",
+     "url": "https://www.mediawiki.org/wiki/Extension:Scribunto",
+     "vcs-system": "git",
+     "vcs-version": "0d67cf3d21d01c6a1defd4e38848daec1a13fe08",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Scribunto/+/0d67cf3d21d01c6a1defd4e38848daec1a13fe08",
+     "vcs-date": "2026-11-30T07:35:28Z",
+     "license-name": "GPL-2.0-or-later AND MIT",
+     "license": "/wiki/Special:Version/License/Scribunto"
+    },
+    {
+     "type": "parserhook",
+     "name": "Chart",
+     "descriptionmsg": "chart-desc",
+     "author": "Brooke Vibber, Katie Filbert, Roan Kattouw",
+     "url": "https://www.mediawiki.org/wiki/Extension:Chart",
+     "vcs-system": "git",
+     "vcs-version": "0da6a06ac97b8e65e0f97761a5ee3d479b4ed554",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Chart/+/0da6a06ac97b8e65e0f97761a5ee3d479b4ed554",
+     "vcs-date": "2026-11-19T12:32:16Z",
+     "license-name": "GPL-3.0-or-later",
+     "license": "/wiki/Special:Version/License/Chart"
+    },
+    {
+     "type": "parserhook",
+     "name": "Kartographer",
+     "descriptionmsg": "kartographer-desc",
+     "author": "Yuri Astrakhan, Max Semenik, Ed Sanders, Julien Girault",
+     "url": "https://www.mediawiki.org/wiki/Extension:Kartographer",
+     "vcs-system": "git",
+     "vcs-version": "6d7dff261ca43b2867b7abf0ee9c0aa251105d57",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Kartographer/+/6d7dff261ca43b2867b7abf0ee9c0aa251105d57",
+     "vcs-date": "2026-11-30T07:35:19Z",
+     "license-name": "MIT",
+     "license": "/wiki/Special:Version/License/Kartographer",
+     "credits": "/wiki/Special:Version/Credits/Kartographer"
+    },
+    {
+     "type": "parserhook",
+     "name": "Phonos",
+     "namemsg": "phonos",
+     "descriptionmsg": "phonos-desc",
+     "author": "Sammy Fox, MusikAnimal, Sam Wilson, Harumi Monroy, Dayllan Maza",
+     "url": "https://www.mediawiki.org/wiki/Extension:Phonos",
+     "version": "0.1.0",
+     "vcs-system": "git",
+     "vcs-version": "7363f4e09d236a1f229c5a47c1b72a943324f933",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Phonos/+/7363f4e09d236a1f229c5a47c1b72a943324f933",
+     "vcs-date": "2026-11-19T01:27:08Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/Phonos"
+    },
+    {
+     "type": "specialpage",
+     "name": "SiteMatrix",
+     "descriptionmsg": "sitematrix-desc",
+     "author": "Tim Starling, Brooke Vibber, Victor Vasiliev, Alexandre Emsenhuber, Sam Reed",
+     "url": "https://www.mediawiki.org/wiki/Extension:SiteMatrix",
+     "version": "1.6.0",
+     "vcs-system": "git",
+     "vcs-version": "3200325be46002dceace6fa741037f49d842e1ac",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/SiteMatrix/+/3200325be46002dceace6fa741037f49d842e1ac",
+     "vcs-date": "2026-11-24T14:41:42Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/SiteMatrix"
+    },
+    {
+     "type": "specialpage",
+     "name": "CiteThisPage",
+     "descriptionmsg": "citethispage-desc",
+     "author": "Ævar Arnfjörð Bjarmason, James D. Forrester",
+     "url": "https://www.mediawiki.org/wiki/Extension:CiteThisPage",
+     "vcs-system": "git",
+     "vcs-version": "587bba3b6e6ca3a29d7829def7c6a48cc8d0605b",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/CiteThisPage/+/587bba3b6e6ca3a29d7829def7c6a48cc8d0605b",
+     "vcs-date": "2026-11-18T22:25:16Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/CiteThisPage"
+    },
+    {
+     "type": "specialpage",
+     "name": "UrlShortener",
+     "descriptionmsg": "urlshortener-desc",
+     "author": "Yuvi Panda, Prateek Saxena, Tim Starling, Kunal Mehta, MusikAnimal, Susana Molinar",
+     "url": "https://www.mediawiki.org/wiki/Extension:UrlShortener",
+     "version": "1.2.0",
+     "vcs-system": "git",
+     "vcs-version": "f3178270e51ec3579e2324870369f2eb12de9ba3",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/UrlShortener/+/f3178270e51ec3579e2324870369f2eb12de9ba3",
+     "vcs-date": "2026-11-28T03:45:19Z",
+     "license-name": "Apache-2.0",
+     "license": "/wiki/Special:Version/License/UrlShortener"
+    },
+    {
+     "type": "specialpage",
+     "name": "Nuke",
+     "descriptionmsg": "nuke-desc",
+     "author": "Brooke Vibber, Jeroen De Dauw",
+     "url": "https://www.mediawiki.org/wiki/Extension:Nuke",
+     "vcs-system": "git",
+     "vcs-version": "d180760eefee4b1d8ad605486fc5b4be131107aa",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Nuke/+/d180760eefee4b1d8ad605486fc5b4be131107aa",
+     "vcs-date": "2026-11-30T07:35:22Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/Nuke"
+    },
+    {
+     "type": "specialpage",
+     "name": "ApiFeatureUsage",
+     "descriptionmsg": "apifeatureusage-desc",
+     "author": "Brad Jorsch",
+     "url": "https://www.mediawiki.org/wiki/Extension:ApiFeatureUsage",
+     "version": "1.0",
+     "vcs-system": "git",
+     "vcs-version": "43cdb624b84b84fcf486368fb6748395a766a81c",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/ApiFeatureUsage/+/43cdb624b84b84fcf486368fb6748395a766a81c",
+     "vcs-date": "2026-11-18T21:46:23Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/ApiFeatureUsage"
+    },
+    {
+     "type": "specialpage",
+     "name": "Collection",
+     "descriptionmsg": "coll-desc",
+     "author": "PediaPress GmbH, Siebrand Mazeland, Marcin Cieślak",
+     "url": "https://www.mediawiki.org/wiki/Extension:Collection",
+     "version": "1.8.0",
+     "vcs-system": "git",
+     "vcs-version": "f5ac6b483ad88e3b9298f93f7f2ae319b560e021",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Collection/+/f5ac6b483ad88e3b9298f93f7f2ae319b560e021",
+     "vcs-date": "2026-11-30T21:11:00Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/Collection"
+    },
+    {
+     "type": "specialpage",
+     "name": "MassMessage",
+     "descriptionmsg": "massmessage-desc",
+     "author": "Kunal Mehta, wctaiwan",
+     "url": "https://www.mediawiki.org/wiki/Extension:MassMessage",
+     "version": "0.5.0",
+     "vcs-system": "git",
+     "vcs-version": "52b9ef4e5d78a42b50099d9d1024094646ed2812",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/MassMessage/+/52b9ef4e5d78a42b50099d9d1024094646ed2812",
+     "vcs-date": "2026-11-19T00:27:52Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/MassMessage"
+    },
+    {
+     "type": "specialpage",
+     "name": "Linter",
+     "descriptionmsg": "linter-desc",
+     "author": "Kunal Mehta, Arlo Breault, Subramanya Sastry",
+     "url": "https://www.mediawiki.org/wiki/Extension:Linter",
+     "vcs-system": "git",
+     "vcs-version": "1562564e5cab1617de726c9cfdf5ec840aa33a61",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Linter/+/1562564e5cab1617de726c9cfdf5ec840aa33a61",
+     "vcs-date": "2026-11-30T07:35:19Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/Linter"
+    },
+    {
+     "type": "specialpage",
+     "name": "Echo",
+     "descriptionmsg": "echo-desc",
+     "author": "Andrew Garrett, Ryan Kaldari, Benny Situ, Luke Welling, Kunal Mehta, Moriel Schottlender, Jon Robson, Roan Kattouw",
+     "url": "https://www.mediawiki.org/wiki/Extension:Echo",
+     "vcs-system": "git",
+     "vcs-version": "f6e2404261cf3db10a9471699bdf50d6ca1c9aed",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Echo/+/f6e2404261cf3db10a9471699bdf50d6ca1c9aed",
+     "vcs-date": "2026-12-01T00:03:48Z",
+     "license-name": "MIT",
+     "license": "/wiki/Special:Version/License/Echo"
+    },
+    {
+     "type": "specialpage",
+     "name": "ContentTranslation",
+     "descriptionmsg": "cx-desc",
+     "author": "Amir Aharoni, David Chan, Joel Sahleen, Kartik Mistry, Nik Gκοuntas, Niklas Laxström, Pau Giner, Petar Petković, Runa Bhattacharjee, Santhosh Thottingal, Siebrand Mazeland, Sucheta Ghoshal",
+     "url": "https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:ContentTranslation",
+     "vcs-system": "git",
+     "vcs-version": "9ebe9dfc3622ac2e286528f8e60189554ee1c443",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/ContentTranslation/+/9ebe9dfc3622ac2e286528f8e60189554ee1c443",
+     "vcs-date": "2026-12-01T12:55:36Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/ContentTranslation",
+     "credits": "/wiki/Special:Version/Credits/ContentTranslation"
+    },
+    {
+     "type": "specialpage",
+     "name": "TemplateSandbox",
+     "descriptionmsg": "templatesandbox-desc",
+     "author": "Brad Jorsch",
+     "url": "https://www.mediawiki.org/wiki/Extension:TemplateSandbox",
+     "version": "1.1.0",
+     "vcs-system": "git",
+     "vcs-version": "788ce946e26a2b92b57098c23603d0621b574a11",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/TemplateSandbox/+/788ce946e26a2b92b57098c23603d0621b574a11",
+     "vcs-date": "2026-11-19T02:26:28Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/TemplateSandbox"
+    },
+    {
+     "type": "specialpage",
+     "name": "CheckUser",
+     "descriptionmsg": "checkuser-desc",
+     "author": "Tim Starling, Aaron Schulz, Dreamy Jazz",
+     "url": "https://www.mediawiki.org/wiki/Extension:CheckUser",
+     "version": "2.5",
+     "vcs-system": "git",
+     "vcs-version": "1aa4a14cfbaaa710a42a982bda10ccb7d4be6a70",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/CheckUser/+/1aa4a14cfbaaa710a42a982bda10ccb7d4be6a70",
+     "vcs-date": "2026-11-30T23:51:59Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/CheckUser"
+    },
+    {
+     "type": "specialpage",
+     "name": "CampaignEvents",
+     "descriptionmsg": "campaignevents-desc",
+     "author": "[https://meta.wikimedia.org/wiki/Connection_Team WMF Connection Team]",
+     "url": "https://www.mediawiki.org/wiki/Extension:CampaignEvents",
+     "vcs-system": "git",
+     "vcs-version": "eaf02e8ed8442a409e2d296dc9b1ca10daa141bb",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/CampaignEvents/+/eaf02e8ed8442a409e2d296dc9b1ca10daa141bb",
+     "vcs-date": "2026-11-30T07:35:08Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/CampaignEvents"
+    },
+    {
+     "type": "specialpage",
+     "name": "WikimediaCampaignEvents",
+     "namemsg": "wikimediacampaignevents-extensionname",
+     "descriptionmsg": "wikimediacampaignevents-desc",
+     "author": "[https://meta.wikimedia.org/wiki/Connection_Team WMF Connection Team]",
+     "url": "https://www.mediawiki.org/wiki/Extension:WikimediaCampaignEvents",
+     "vcs-system": "git",
+     "vcs-version": "3f31dc4a7336da9b73e8e8f08f2bdb840aa7de19",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/WikimediaCampaignEvents/+/3f31dc4a7336da9b73e8e8f08f2bdb840aa7de19",
+     "vcs-date": "2026-11-19T16:38:55Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/WikimediaCampaignEvents"
+    },
+    {
+     "type": "specialpage",
+     "name": "NearbyPages",
+     "descriptionmsg": "nearby-pages-desc",
+     "url": "https://www.mediawiki.org/wiki/Extension:NearbyPages",
+     "version": "1.0.0",
+     "vcs-system": "git",
+     "vcs-version": "7945c18277e0874625dd14b6fd0417bcbe7afcb3",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/NearbyPages/+/7945c18277e0874625dd14b6fd0417bcbe7afcb3",
+     "vcs-date": "2026-11-19T00:48:19Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/NearbyPages"
+    },
+    {
+     "type": "antispam",
+     "name": "SpamBlacklist",
+     "descriptionmsg": "spam-blacklist-desc",
+     "author": "Tim Starling, John Du Hart, Daniel Kinzler",
+     "url": "https://www.mediawiki.org/wiki/Extension:SpamBlacklist",
+     "vcs-system": "git",
+     "vcs-version": "52507cafe0241eaaf523bf03c76429deaf62b267",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/SpamBlacklist/+/52507cafe0241eaaf523bf03c76429deaf62b267",
+     "vcs-date": "2026-11-19T02:16:14Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/SpamBlacklist"
+    },
+    {
+     "type": "antispam",
+     "name": "TitleBlacklist",
+     "descriptionmsg": "titleblacklist-desc",
+     "author": "Victor Vasiliev, Fran Rogers",
+     "url": "https://www.mediawiki.org/wiki/Extension:TitleBlacklist",
+     "version": "1.5.0",
+     "vcs-system": "git",
+     "vcs-version": "4644e9dfa23ddb641e8341ef411f694739acb69b",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/TitleBlacklist/+/4644e9dfa23ddb641e8341ef411f694739acb69b",
+     "vcs-date": "2026-11-19T02:42:51Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/TitleBlacklist"
+    },
+    {
+     "type": "antispam",
+     "name": "TorBlock",
+     "descriptionmsg": "torblock-desc",
+     "author": "Andrew Garrett",
+     "url": "https://www.mediawiki.org/wiki/Extension:TorBlock",
+     "version": "1.1.0",
+     "vcs-system": "git",
+     "vcs-version": "cf840f5986e6c144fa3df1847d6ba3b587286be6",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/TorBlock/+/cf840f5986e6c144fa3df1847d6ba3b587286be6",
+     "vcs-date": "2026-11-21T21:18:04Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/TorBlock"
+    },
+    {
+     "type": "antispam",
+     "name": "ConfirmEdit",
+     "descriptionmsg": "captcha-desc",
+     "author": "Brooke Vibber, Florian Schmidt, Sam Reed, ...",
+     "url": "https://www.mediawiki.org/wiki/Extension:ConfirmEdit",
+     "version": "1.6.0",
+     "vcs-system": "git",
+     "vcs-version": "d8525c8bbd2339ba846b54503d56916896b88958",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/ConfirmEdit/+/d8525c8bbd2339ba846b54503d56916896b88958",
+     "vcs-date": "2026-12-07T12:11:58Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/ConfirmEdit",
+     "credits": "/wiki/Special:Version/Credits/ConfirmEdit"
+    },
+    {
+     "type": "antispam",
+     "name": "hCaptcha",
+     "descriptionmsg": "hcaptcha-desc",
+     "author": "Sam Reed, ...",
+     "url": "https://www.mediawiki.org/wiki/Extension:ConfirmEdit",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/hCaptcha"
+    },
+    {
+     "type": "antispam",
+     "name": "FancyCaptcha",
+     "descriptionmsg": "fancycaptcha-desc",
+     "author": "Brooke Vibber, ...",
+     "url": "https://www.mediawiki.org/wiki/Extension:ConfirmEdit#FancyCaptcha",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/FancyCaptcha"
+    },
+    {
+     "type": "antispam",
+     "name": "AntiSpoof",
+     "descriptionmsg": "antispoof-desc",
+     "author": "Brooke Vibber",
+     "url": "https://www.mediawiki.org/wiki/Extension:AntiSpoof",
+     "vcs-system": "git",
+     "vcs-version": "b3adda1ef6e6d55d1326b07ce347403f88126047",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/AntiSpoof/+/b3adda1ef6e6d55d1326b07ce347403f88126047",
+     "vcs-date": "2026-11-25T16:49:05Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/AntiSpoof"
+    },
+    {
+     "type": "other",
+     "name": "Gadgets",
+     "descriptionmsg": "gadgets-desc",
+     "author": "Daniel Kinzler, Max Semenik, Timo Tijhof, Siddharth VP",
+     "url": "https://www.mediawiki.org/wiki/Extension:Gadgets",
+     "vcs-system": "git",
+     "vcs-version": "8479fd194e18a166d3dc542907f60d65e36f8861",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Gadgets/+/8479fd194e18a166d3dc542907f60d65e36f8861",
+     "vcs-date": "2026-12-01T00:42:53Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/Gadgets"
+    },
+    {
+     "type": "other",
+     "name": "TrustedXFF",
+     "descriptionmsg": "trustedxff-desc",
+     "author": "Tim Starling, Sam Reed",
+     "url": "https://www.mediawiki.org/wiki/Extension:TrustedXFF",
+     "version": "2.0.0",
+     "vcs-system": "git",
+     "vcs-version": "50cdfd3d39e6fc4881b6db59eb587ceaa9276205",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/TrustedXFF/+/50cdfd3d39e6fc4881b6db59eb587ceaa9276205",
+     "vcs-date": "2026-11-19T02:51:02Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/TrustedXFF"
+    },
+    {
+     "type": "other",
+     "name": "SecureLinkFixer",
+     "descriptionmsg": "securelinkfixer-desc",
+     "author": "Kunal Mehta",
+     "url": "https://www.mediawiki.org/wiki/Extension:SecureLinkFixer",
+     "vcs-system": "git",
+     "vcs-version": "ca7688591a6aaa68151ffe351d18c8a09e1f10e9",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/SecureLinkFixer/+/ca7688591a6aaa68151ffe351d18c8a09e1f10e9",
+     "vcs-date": "2026-11-22T18:32:03Z",
+     "license-name": "GPL-3.0-or-later",
+     "license": "/wiki/Special:Version/License/SecureLinkFixer"
+    },
+    {
+     "type": "other",
+     "name": "Elastica",
+     "descriptionmsg": "elastica-desc",
+     "author": "Nik Everett, Chad Horohoe",
+     "url": "https://www.mediawiki.org/wiki/Extension:Elastica",
+     "version": "6.2.0",
+     "vcs-system": "git",
+     "vcs-version": "3957367721aa4e7027202262cc0d281ef575ce42",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Elastica/+/3957367721aa4e7027202262cc0d281ef575ce42",
+     "vcs-date": "2026-11-25T16:50:13Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/Elastica"
+    },
+    {
+     "type": "other",
+     "name": "CirrusSearch",
+     "descriptionmsg": "cirrussearch-desc",
+     "author": "Nik Everett, Chad Horohoe, Erik Bernhardson",
+     "url": "https://www.mediawiki.org/wiki/Extension:CirrusSearch",
+     "vcs-system": "git",
+     "vcs-version": "37fe4d1b224403140da8f955a6ff9c67796585aa",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/CirrusSearch/+/37fe4d1b224403140da8f955a6ff9c67796585aa",
+     "vcs-date": "2026-11-30T22:58:19Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/CirrusSearch",
+     "credits": "/wiki/Special:Version/Credits/CirrusSearch"
+    },
+    {
+     "type": "other",
+     "name": "DismissableSiteNotice",
+     "namemsg": "sitenotice-extensionname",
+     "descriptionmsg": "sitenotice-desc",
+     "author": "Brooke Vibber, Kevin Israel, Dror S.",
+     "url": "https://www.mediawiki.org/wiki/Extension:DismissableSiteNotice",
+     "version": "1.0.1",
+     "vcs-system": "git",
+     "vcs-version": "e81789b5e9a23dfd4a197dd2091dacbc75bc8047",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/DismissableSiteNotice/+/e81789b5e9a23dfd4a197dd2091dacbc75bc8047",
+     "vcs-date": "2026-11-28T16:43:44Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/DismissableSiteNotice"
+    },
+    {
+     "type": "other",
+     "name": "CentralNotice",
+     "descriptionmsg": "centralnotice-desc",
+     "author": "Elliott Eggleston, Tomasz Finc, Andrew Russell Green, Ryan Kaldari, Trevor Parscal, Matthew Walker, Adam Roses Wight, Brooke Vibber",
+     "url": "https://www.mediawiki.org/wiki/Extension:CentralNotice",
+     "version": "2.6.1",
+     "vcs-system": "git",
+     "vcs-version": "6cf38caf764cd1c4d4a84385fccfce0d3a8c79da",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/CentralNotice/+/6cf38caf764cd1c4d4a84385fccfce0d3a8c79da",
+     "vcs-date": "2026-11-30T14:03:22Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/CentralNotice",
+     "credits": "/wiki/Special:Version/Credits/CentralNotice"
+    },
+    {
+     "type": "other",
+     "name": "TestKitchen",
+     "descriptionmsg": "testkitchen-desc",
+     "author": "[https://www.mediawiki.org/wiki/Data_Platform_Engineering/Experiment_Platform Experiment Platform], Sam Smith, Santiago Faci, Clare Ming",
+     "url": "https://www.mediawiki.org/wiki/Extension:TestKitchen",
+     "vcs-system": "git",
+     "vcs-version": "6428ef9441d88b0679cbddcdc1b3e4382c29b197",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/TestKitchen/+/6428ef9441d88b0679cbddcdc1b3e4382c29b197",
+     "vcs-date": "2026-11-28T10:39:53Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/TestKitchen"
+    },
+    {
+     "type": "other",
+     "name": "WikimediaCustomizations",
+     "descriptionmsg": "wikimediacustomizations-desc",
+     "author": "Gergő Tisza",
+     "url": "https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:WikimediaCustomizations",
+     "vcs-system": "git",
+     "vcs-version": "5f4cf9893eee5bc9a710a5f142b53ef00ae47cbb",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/WikimediaCustomizations/+/5f4cf9893eee5bc9a710a5f142b53ef00ae47cbb",
+     "vcs-date": "2026-12-02T18:51:49Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/WikimediaCustomizations"
+    },
+    {
+     "type": "other",
+     "name": "WikimediaMessages",
+     "descriptionmsg": "wikimediamessages-desc",
+     "author": "Tim Starling, Siebrand Mazeland, James D. Forrester, Multichill",
+     "url": "https://www.mediawiki.org/wiki/Extension:WikimediaMessages",
+     "vcs-system": "git",
+     "vcs-version": "c18aea0236560bc94ed3ef092f15f3ca6e9ee32c",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/WikimediaMessages/+/c18aea0236560bc94ed3ef092f15f3ca6e9ee32c",
+     "vcs-date": "2026-11-30T07:35:34Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/WikimediaMessages"
+    },
+    {
+     "type": "other",
+     "name": "ElectronPdfService",
+     "descriptionmsg": "electronpdfservice-desc",
+     "author": "[https://meta.wikimedia.org/wiki/WMDE_Technical_Wishes Wikimedia Deutschland Technical Wishes Team], Tobias Gritschacher, Addshore, Christoph Jauera",
+     "url": "https://www.mediawiki.org/wiki/Extension:ElectronPdfService",
+     "vcs-system": "git",
+     "vcs-version": "739743c5a4ed41652c916e4d7a4dfe811cef8674",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/ElectronPdfService/+/739743c5a4ed41652c916e4d7a4dfe811cef8674",
+     "vcs-date": "2026-11-30T07:35:14Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/ElectronPdfService"
+    },
+    {
+     "type": "other",
+     "name": "AdvancedSearch",
+     "descriptionmsg": "advancedsearch-desc",
+     "author": "[https://meta.wikimedia.org/wiki/WMDE_Technical_Wishes Wikimedia Deutschland Technical Wishes Team], Thiemo Kreuz, Gabriel Birke, Tonina Zhelyazkova, Christoph Jauera, Kai Nissen, Tim Eulitz",
+     "url": "https://www.mediawiki.org/wiki/Extension:AdvancedSearch",
+     "vcs-system": "git",
+     "vcs-version": "198ad5dec6084b5d1b27d5c918c3773abbb8757f",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/AdvancedSearch/+/198ad5dec6084b5d1b27d5c918c3773abbb8757f",
+     "vcs-date": "2026-11-25T16:56:26Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/AdvancedSearch"
+    },
+    {
+     "type": "other",
+     "name": "ArticleGuidance",
+     "descriptionmsg": "articleguidance-desc",
+     "author": "Stephane Bisson, Eduardo Medina, Nik Gkountas",
+     "url": "https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:ArticleGuidance",
+     "vcs-system": "git",
+     "vcs-version": "355beba5bae43129bd8ae3c4fba388eebbb5cdf9",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/ArticleGuidance/+/355beba5bae43129bd8ae3c4fba388eebbb5cdf9",
+     "vcs-date": "2026-12-02T15:35:40Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/ArticleGuidance"
+    },
+    {
+     "type": "other",
+     "name": "BetaFeatures",
+     "descriptionmsg": "betafeatures-desc",
+     "author": "MarkTraceur (Mark Holmquist)",
+     "url": "https://www.mediawiki.org/wiki/Extension:BetaFeatures",
+     "version": "0.1",
+     "vcs-system": "git",
+     "vcs-version": "66e6508e9e5ba1933dff1358452f15e59d0918f1",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/BetaFeatures/+/66e6508e9e5ba1933dff1358452f15e59d0918f1",
+     "vcs-date": "2026-11-19T12:15:43Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/BetaFeatures",
+     "credits": "/wiki/Special:Version/Credits/BetaFeatures"
+    },
+    {
+     "type": "other",
+     "name": "CommonsMetadata",
+     "descriptionmsg": "commonsmetadata-desc",
+     "author": "Brian Wolff",
+     "url": "https://www.mediawiki.org/wiki/Extension:CommonsMetadata",
+     "vcs-system": "git",
+     "vcs-version": "e3ff5c6a8e14875fb1f1300ff60704c3289fe395",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/CommonsMetadata/+/e3ff5c6a8e14875fb1f1300ff60704c3289fe395",
+     "vcs-date": "2026-11-25T16:49:05Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/CommonsMetadata"
+    },
+    {
+     "type": "other",
+     "name": "MultimediaViewer",
+     "descriptionmsg": "multimediaviewer-desc",
+     "author": "Gergő Tisza, Gilles Dubuc, Mark Holmquist, Simon Legner, Ed Sanders, Pau Giner, James D. Forrester, Željko Filipin, fomafix, Volker E, Kunal Mehta, Umherirrender, Timo Tijhof, Aaron Arcos, Thiemo Kreuz, Matthias Mullie, Jon Robson, Derk-Jan Hartman, Chris McMahon, Bartosz Dziewoński, Brooke Vibber, Eric Gardner, Kimberly Sarabia, Marco Fossati, Lauralyn Watson",
+     "url": "https://www.mediawiki.org/wiki/Extension:MultimediaViewer",
+     "vcs-system": "git",
+     "vcs-version": "99bc923de1b0782b5143df59e015eb980cd06596",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/MultimediaViewer/+/99bc923de1b0782b5143df59e015eb980cd06596",
+     "vcs-date": "2026-11-25T18:09:10Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/MultimediaViewer",
+     "credits": "/wiki/Special:Version/Credits/MultimediaViewer"
+    },
+    {
+     "type": "other",
+     "name": "Popups",
+     "namemsg": "popups-message",
+     "descriptionmsg": "popups-desc",
+     "author": "Prateek Saxena, [https://www.mediawiki.org/wiki/Reading/Web/Team Readers Web Team], Yair Rand",
+     "url": "https://www.mediawiki.org/wiki/Extension:Popups",
+     "vcs-system": "git",
+     "vcs-version": "0ed7b66da1d88c9a6be13193bab39de824dc53ab",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Popups/+/0ed7b66da1d88c9a6be13193bab39de824dc53ab",
+     "vcs-date": "2026-11-23T07:35:11Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/Popups"
+    },
+    {
+     "type": "other",
+     "name": "Citoid",
+     "descriptionmsg": "citoid-desc",
+     "author": "Marielle Volz, Moriel Schottlender, Ed Sanders",
+     "url": "https://www.mediawiki.org/wiki/Citoid",
+     "version": "0.3.0",
+     "vcs-system": "git",
+     "vcs-version": "e11cc3a871031723614c1196f8382e7a1377576e",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Citoid/+/e11cc3a871031723614c1196f8382e7a1377576e",
+     "vcs-date": "2026-11-30T07:35:10Z",
+     "license-name": "MIT",
+     "license": "/wiki/Special:Version/License/Citoid",
+     "credits": "/wiki/Special:Version/Credits/Citoid"
+    },
+    {
+     "type": "other",
+     "name": "TemplateWizard",
+     "descriptionmsg": "templatewizard-desc",
+     "author": "Sam Wilson",
+     "url": "https://www.mediawiki.org/wiki/Extension:TemplateWizard",
+     "version": "0.1.0",
+     "vcs-system": "git",
+     "vcs-version": "c04c322b337f25a54b3156e37528b1344aad8b8d",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/TemplateWizard/+/c04c322b337f25a54b3156e37528b1344aad8b8d",
+     "vcs-date": "2026-11-19T12:55:55Z",
+     "license-name": "MIT",
+     "license": "/wiki/Special:Version/License/TemplateWizard"
+    },
+    {
+     "type": "other",
+     "name": "cldr",
+     "descriptionmsg": "cldr-desc",
+     "author": "Niklas Laxström, Siebrand Mazeland, Ryan Kaldari, Sam Reed",
+     "url": "https://www.mediawiki.org/wiki/Extension:CLDR",
+     "version": "4.17.0",
+     "vcs-system": "git",
+     "vcs-version": "15aacc973da00f022b595a970d95b0bd8c5e07ea",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/cldr/+/15aacc973da00f022b595a970d95b0bd8c5e07ea",
+     "vcs-date": "2026-11-30T19:13:03Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/cldr"
+    },
+    {
+     "type": "other",
+     "name": "GuidedTour",
+     "descriptionmsg": "guidedtour-desc",
+     "author": "Munaf Assaf, Terry Chay, Matthew Flaschen, Pau Giner, Ori Livneh, Rob Moen, S Page, Sam Smith, Moiz Syed, Luke Welling",
+     "url": "https://www.mediawiki.org/wiki/Extension:GuidedTour",
+     "version": "2.0",
+     "vcs-system": "git",
+     "vcs-version": "4a165e2a572fbcb5e150393e7f2fbdf466580146",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/GuidedTour/+/4a165e2a572fbcb5e150393e7f2fbdf466580146",
+     "vcs-date": "2026-11-30T07:35:18Z",
+     "license-name": "Apache-2.0",
+     "license": "/wiki/Special:Version/License/GuidedTour",
+     "credits": "/wiki/Special:Version/Credits/GuidedTour"
+    },
+    {
+     "type": "other",
+     "name": "MobileApp",
+     "descriptionmsg": "mobileapp-desc",
+     "author": "Yuvi Panda",
+     "url": "https://www.mediawiki.org/wiki/Extension:MobileApp",
+     "vcs-system": "git",
+     "vcs-version": "5d1dd32c0c18225bdf2c1f54ffbdaab1f4fb4d84",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/MobileApp/+/5d1dd32c0c18225bdf2c1f54ffbdaab1f4fb4d84",
+     "vcs-date": "2026-11-25T07:34:56Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/MobileApp"
+    },
+    {
+     "type": "other",
+     "name": "MobileFrontend",
+     "descriptionmsg": "mobile-frontend-desc",
+     "author": "Patrick Reilly, Max Semenik, Jon Robson, Arthur Richards, Brooke Vibber, Juliusz Gonera, Ryan Kaldari, Florian Schmidt, Rob Moen, Sam Smith",
+     "url": "https://www.mediawiki.org/wiki/Extension:MobileFrontend",
+     "version": "2.4.1",
+     "vcs-system": "git",
+     "vcs-version": "7c2dbfb9b35bbb428b4fd1e19e993f9db89e5aff",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/MobileFrontend/+/7c2dbfb9b35bbb428b4fd1e19e993f9db89e5aff",
+     "vcs-date": "2026-11-30T20:22:10Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/MobileFrontend",
+     "credits": "/wiki/Special:Version/Credits/MobileFrontend"
+    },
+    {
+     "type": "other",
+     "name": "TextExtracts",
+     "descriptionmsg": "textextracts-desc",
+     "author": "Max Semenik",
+     "url": "https://www.mediawiki.org/wiki/Extension:TextExtracts",
+     "vcs-system": "git",
+     "vcs-version": "1e922a61b610a2d48b25e1e867cc173c37df5ddc",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/TextExtracts/+/1e922a61b610a2d48b25e1e867cc173c37df5ddc",
+     "vcs-date": "2026-11-19T02:34:38Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/TextExtracts"
+    },
+    {
+     "type": "other",
+     "name": "BounceHandler",
+     "descriptionmsg": "bouncehandler-desc",
+     "author": "Tony Thomas, Kunal Mehta, Jeff Green, Sam Reed",
+     "url": "https://www.mediawiki.org/wiki/Extension:BounceHandler",
+     "version": "1.0",
+     "vcs-system": "git",
+     "vcs-version": "a2508ab34e01c0b34a449cdc950ce54811f46d18",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/BounceHandler/+/a2508ab34e01c0b34a449cdc950ce54811f46d18",
+     "vcs-date": "2026-11-28T03:25:20Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/BounceHandler"
+    },
+    {
+     "type": "other",
+     "name": "FeaturedFeeds",
+     "descriptionmsg": "ffeed-desc",
+     "author": "Max Semenik",
+     "url": "https://www.mediawiki.org/wiki/Extension:FeaturedFeeds",
+     "vcs-system": "git",
+     "vcs-version": "d6fbc616beb6dba91ab4f83600885989509dfcf4",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/FeaturedFeeds/+/d6fbc616beb6dba91ab4f83600885989509dfcf4",
+     "vcs-date": "2026-11-18T23:22:27Z",
+     "license-name": "WTFPL",
+     "license": "/wiki/Special:Version/License/FeaturedFeeds"
+    },
+    {
+     "type": "other",
+     "name": "GeoData",
+     "descriptionmsg": "geodata-desc",
+     "author": "Max Semenik",
+     "url": "https://www.mediawiki.org/wiki/Extension:GeoData",
+     "vcs-system": "git",
+     "vcs-version": "b85a1bf30e3dcc72df63b853e536f4233ac7a660",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/GeoData/+/b85a1bf30e3dcc72df63b853e536f4233ac7a660",
+     "vcs-date": "2026-11-23T13:43:13Z",
+     "license-name": "WTFPL",
+     "license": "/wiki/Special:Version/License/GeoData"
+    },
+    {
+     "type": "other",
+     "name": "LoginNotify",
+     "descriptionmsg": "loginnotify-desc",
+     "author": "Brian Wolff",
+     "url": "https://www.mediawiki.org/wiki/Extension:LoginNotify",
+     "version": "0.1",
+     "vcs-system": "git",
+     "vcs-version": "69c3df352dda920468a97477b1083472cb2caa07",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/LoginNotify/+/69c3df352dda920468a97477b1083472cb2caa07",
+     "vcs-date": "2026-11-19T07:35:06Z",
+     "license-name": "MIT",
+     "license": "/wiki/Special:Version/License/LoginNotify"
+    },
+    {
+     "type": "other",
+     "name": "Thanks",
+     "descriptionmsg": "thanks-desc",
+     "author": "Ryan Kaldari, Benjamin Chen, Wctaiwan",
+     "url": "https://www.mediawiki.org/wiki/Extension:Thanks",
+     "version": "1.2.0",
+     "vcs-system": "git",
+     "vcs-version": "193e7d0fa7817d840e28fb4db7b206637e18fefe",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Thanks/+/193e7d0fa7817d840e28fb4db7b206637e18fefe",
+     "vcs-date": "2026-11-19T12:14:58Z",
+     "license-name": "MIT",
+     "license": "/wiki/Special:Version/License/Thanks"
+    },
+    {
+     "type": "other",
+     "name": "Disambiguator",
+     "descriptionmsg": "disambig-desc",
+     "author": "Ryan Kaldari",
+     "url": "https://www.mediawiki.org/wiki/Extension:Disambiguator",
+     "version": "1.4",
+     "vcs-system": "git",
+     "vcs-version": "662c231b402a64077d69f2558a0e24031b25b3ad",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Disambiguator/+/662c231b402a64077d69f2558a0e24031b25b3ad",
+     "vcs-date": "2026-11-25T16:49:44Z",
+     "license-name": "MIT",
+     "license": "/wiki/Special:Version/License/Disambiguator"
+    },
+    {
+     "type": "other",
+     "name": "RevisionSlider",
+     "namemsg": "revisionslider",
+     "descriptionmsg": "revisionslider-desc",
+     "author": "[https://meta.wikimedia.org/wiki/WMDE_Technical_Wishes Wikimedia Deutschland Technical Wishes Team], Addshore, Leszek Manicki, Jakob Warkotsch, Tobias Gritschacher, Christoph Jauera",
+     "url": "https://www.mediawiki.org/wiki/Extension:RevisionSlider",
+     "vcs-system": "git",
+     "vcs-version": "6c0a35018807abc2f80994739aedcdb873f19051",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/RevisionSlider/+/6c0a35018807abc2f80994739aedcdb873f19051",
+     "vcs-date": "2026-11-30T07:35:27Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/RevisionSlider"
+    },
+    {
+     "type": "other",
+     "name": "TwoColConflict",
+     "descriptionmsg": "twocolconflict-desc",
+     "author": "[https://meta.wikimedia.org/wiki/WMDE_Technical_Wishes Wikimedia Deutschland Technical Wishes Team], Christoph Jauera, Addshore, Andrew Kostka, Thiemo Kreuz, Adam Wight",
+     "url": "https://www.mediawiki.org/wiki/Extension:TwoColConflict",
+     "vcs-system": "git",
+     "vcs-version": "0c4d5f8a65fb8ea2066d53826c94fd60314c55b1",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/TwoColConflict/+/0c4d5f8a65fb8ea2066d53826c94fd60314c55b1",
+     "vcs-date": "2026-11-23T07:35:14Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/TwoColConflict"
+    },
+    {
+     "type": "other",
+     "name": "EventLogging",
+     "descriptionmsg": "eventlogging-desc",
+     "author": "Ori Livneh, Timo Tijhof, S Page, Matthew Flaschen",
+     "url": "https://www.mediawiki.org/wiki/Extension:EventLogging",
+     "vcs-system": "git",
+     "vcs-version": "1fd8c36cdece41e4bccd17671770b4b0e9455728",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/EventLogging/+/1fd8c36cdece41e4bccd17671770b4b0e9455728",
+     "vcs-date": "2026-11-18T23:14:17Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/EventLogging",
+     "credits": "/wiki/Special:Version/Credits/EventLogging"
+    },
+    {
+     "type": "other",
+     "name": "EventStreamConfig",
+     "descriptionmsg": "eventstreamconfig-desc",
+     "author": "Andrew Otto",
+     "url": "https://www.mediawiki.org/wiki/Extension:EventStreamConfig",
+     "vcs-system": "git",
+     "vcs-version": "60dc29500643b670ada6f51dfaaf08e8d3a681cb",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/EventStreamConfig/+/60dc29500643b670ada6f51dfaaf08e8d3a681cb",
+     "vcs-date": "2026-11-19T07:35:04Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/EventStreamConfig"
+    },
+    {
+     "type": "other",
+     "name": "Campaigns",
+     "descriptionmsg": "campaigns-desc",
+     "author": "S Page",
+     "url": "https://www.mediawiki.org/wiki/Extension:Campaigns",
+     "version": "0.2.0",
+     "vcs-system": "git",
+     "vcs-version": "6135fa5ff0c598bce8513263373ab6f39f0011f7",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Campaigns/+/6135fa5ff0c598bce8513263373ab6f39f0011f7",
+     "vcs-date": "2026-11-18T22:04:48Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/Campaigns"
+    },
+    {
+     "type": "other",
+     "name": "XAnalytics",
+     "descriptionmsg": "xanalytics-desc",
+     "author": "Ori Livneh",
+     "url": "https://wikitech.wikimedia.org/wiki/X-Analytics",
+     "version": "0.3",
+     "vcs-system": "git",
+     "vcs-version": "074188e7637725c4d06e9f561b4172fbf96cf5b4",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/XAnalytics/+/074188e7637725c4d06e9f561b4172fbf96cf5b4",
+     "vcs-date": "2026-11-19T03:44:14Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/XAnalytics"
+    },
+    {
+     "type": "other",
+     "name": "UniversalLanguageSelector",
+     "namemsg": "uls-extensionname",
+     "descriptionmsg": "uls-desc",
+     "author": "Alolita Sharma, Amir Aharoni, Arun Ganesh, Brandon Harris, Kartik Mistry, Niharika Kohli, Niklas Laxström, Pau Giner, Santhosh Thottingal, Siebrand Mazeland",
+     "url": "https://www.mediawiki.org/wiki/Extension:UniversalLanguageSelector",
+     "version": "2026-09-08",
+     "vcs-system": "git",
+     "vcs-version": "d508718f504904c0a991ba41a0bedf562b30e69f",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/UniversalLanguageSelector/+/d508718f504904c0a991ba41a0bedf562b30e69f",
+     "vcs-date": "2026-11-30T07:35:31Z",
+     "license-name": "GPL-2.0-or-later OR MIT",
+     "license": "/wiki/Special:Version/License/UniversalLanguageSelector",
+     "credits": "/wiki/Special:Version/Credits/UniversalLanguageSelector"
+    },
+    {
+     "type": "other",
+     "name": "FileExporter",
+     "namemsg": "fileexporter",
+     "descriptionmsg": "fileexporter-desc",
+     "author": "[https://meta.wikimedia.org/wiki/WMDE_Technical_Wishes Wikimedia Deutschland Technical Wishes Team], Addshore, Andrew Kostka, Christoph Jauera, Thiemo Kreuz",
+     "url": "https://www.mediawiki.org/wiki/Extension:FileExporter",
+     "vcs-system": "git",
+     "vcs-version": "a91054109e59af8b0d25208fa49a215daa8080ea",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/FileExporter/+/a91054109e59af8b0d25208fa49a215daa8080ea",
+     "vcs-date": "2026-11-18T23:24:30Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/FileExporter"
+    },
+    {
+     "type": "other",
+     "name": "ExternalGuidance",
+     "descriptionmsg": "externalguidance-desc",
+     "author": "Santhosh Thottingal, ...",
+     "url": "https://www.mediawiki.org/wiki/Extension:ExternalGuidance",
+     "version": "1.0.0",
+     "vcs-system": "git",
+     "vcs-version": "dec8a93c67badf03a4e86c81d9e9ee7d27d5d204",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/ExternalGuidance/+/dec8a93c67badf03a4e86c81d9e9ee7d27d5d204",
+     "vcs-date": "2026-11-27T07:35:20Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/ExternalGuidance",
+     "credits": "/wiki/Special:Version/Credits/ExternalGuidance"
+    },
+    {
+     "type": "other",
+     "name": "JsonConfig",
+     "descriptionmsg": "jsonconfig-desc",
+     "author": "Yuri Astrakhan, Eranroz",
+     "url": "https://www.mediawiki.org/wiki/Extension:JsonConfig",
+     "version": "1.2.0",
+     "vcs-system": "git",
+     "vcs-version": "b15bf166c343de4bded5ab2c780af0a83ae8d9f4",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/JsonConfig/+/b15bf166c343de4bded5ab2c780af0a83ae8d9f4",
+     "vcs-date": "2026-11-19T00:11:31Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/JsonConfig"
+    },
+    {
+     "type": "other",
+     "name": "OAuth",
+     "descriptionmsg": "mwoauth-desc",
+     "author": "Aaron Schulz, Chris Steipp, Brad Jorsch, Robert Vogel, Dejan Savuljesku",
+     "url": "https://www.mediawiki.org/wiki/Extension:OAuth",
+     "version": "1.1.0",
+     "vcs-system": "git",
+     "vcs-version": "b0f44756dd7cce519cb50b8746a1b9071edb6476",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/OAuth/+/b0f44756dd7cce519cb50b8746a1b9071edb6476",
+     "vcs-date": "2026-11-30T14:08:04Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/OAuth"
+    },
+    {
+     "type": "other",
+     "name": "OATHAuth",
+     "descriptionmsg": "oathauth-desc",
+     "author": "Ryan Lane, Robert Vogel <vogel@hallowelt.com>, Dejan Savuljesku <savuljesku@hallowelt.com>, Taavi Väänänen",
+     "url": "https://www.mediawiki.org/wiki/Extension:OATHAuth",
+     "vcs-system": "git",
+     "vcs-version": "35eac431b78dbee9163aee7a920af13f9b1a0720",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/OATHAuth/+/35eac431b78dbee9163aee7a920af13f9b1a0720",
+     "vcs-date": "2026-11-30T07:35:23Z",
+     "license-name": "GPL-2.0-or-later AND GPL-3.0-or-later",
+     "license": "/wiki/Special:Version/License/OATHAuth"
+    },
+    {
+     "type": "other",
+     "name": "MediaModeration",
+     "descriptionmsg": "mediamoderation-desc",
+     "author": "Core Platform & Trust and Safety Teams, Trust and Safety Product Team",
+     "url": "https://www.mediawiki.org/wiki/Extension:MediaModeration",
+     "version": "2.0.0",
+     "vcs-system": "git",
+     "vcs-version": "2df9becf9497b4333328d318b94f4826939e6228",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/MediaModeration/+/2df9becf9497b4333328d318b94f4826939e6228",
+     "vcs-date": "2026-11-19T00:31:58Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/MediaModeration"
+    },
+    {
+     "type": "other",
+     "name": "RealMe",
+     "descriptionmsg": "realme-desc",
+     "author": "Taavi Väänänen",
+     "url": "https://www.mediawiki.org/wiki/Extension:RealMe",
+     "vcs-system": "git",
+     "vcs-version": "ce2f9d2fc91cd093d5c3ee80254acfb87342abf9",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/RealMe/+/ce2f9d2fc91cd093d5c3ee80254acfb87342abf9",
+     "vcs-date": "2026-11-19T01:49:39Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/RealMe"
+    },
+    {
+     "type": "other",
+     "name": "IPReputation",
+     "descriptionmsg": "ipreputation-desc",
+     "author": "Kosta Harlan",
+     "url": "https://www.mediawiki.org/wiki/Extension:IPReputation",
+     "vcs-system": "git",
+     "vcs-version": "5427c6417da0099d12f41eab6f3cfef3f2e4e932",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/IPReputation/+/5427c6417da0099d12f41eab6f3cfef3f2e4e932",
+     "vcs-date": "2026-11-18T23:59:15Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/IPReputation"
+    },
+    {
+     "type": "other",
+     "name": "WikimediaAntiAbuse",
+     "descriptionmsg": "wikimediaantiabuse-desc",
+     "author": "Kosta Harlan, Dreamy Jazz",
+     "url": "https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:WikimediaAntiAbuse",
+     "vcs-system": "git",
+     "vcs-version": "474651a8327fe50d21aeffc192fbee97283eeb8e",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/WikimediaAntiAbuse/+/474651a8327fe50d21aeffc192fbee97283eeb8e",
+     "vcs-date": "2026-12-02T13:08:07Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/WikimediaAntiAbuse"
+    },
+    {
+     "type": "other",
+     "name": "IPInfo",
+     "namemsg": "ipinfo-extensionname",
+     "descriptionmsg": "ipinfo-desc",
+     "author": "...",
+     "url": "https://www.mediawiki.org/wiki/Extension:IPInfo",
+     "vcs-system": "git",
+     "vcs-version": "1d36bc0fcf72d898ddc434d2845bc103fbcc1897",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/IPInfo/+/1d36bc0fcf72d898ddc434d2845bc103fbcc1897",
+     "vcs-date": "2026-11-30T07:35:18Z",
+     "license-name": "MIT",
+     "license": "/wiki/Special:Version/License/IPInfo"
+    },
+    {
+     "type": "other",
+     "name": "QuickSurveys",
+     "descriptionmsg": "quicksurveys-desc",
+     "author": "Bahodir Mansurov, Joaquin Hernandez, Jon Robson, Rob Moen",
+     "url": "https://www.mediawiki.org/wiki/Extension:QuickSurveys",
+     "version": "1.4.0",
+     "vcs-system": "git",
+     "vcs-version": "126e66dc53b047b2c1ac517e15bac6aeb88888f1",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/QuickSurveys/+/126e66dc53b047b2c1ac517e15bac6aeb88888f1",
+     "vcs-date": "2026-12-01T00:23:31Z",
+     "license-name": "MIT",
+     "license": "/wiki/Special:Version/License/QuickSurveys"
+    },
+    {
+     "type": "other",
+     "name": "EventBus",
+     "descriptionmsg": "eventbus-desc",
+     "author": "Eric Evans, Petr Pchelko, Marko Obrovac, Andrew Otto",
+     "url": "https://www.mediawiki.org/wiki/Extension:EventBus",
+     "version": "0.5.0",
+     "vcs-system": "git",
+     "vcs-version": "98022fba241003c50b2580010769efdc1fb863eb",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/EventBus/+/98022fba241003c50b2580010769efdc1fb863eb",
+     "vcs-date": "2026-11-25T16:55:22Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/EventBus"
+    },
+    {
+     "type": "other",
+     "name": "PageViewInfo",
+     "descriptionmsg": "pvi-desc",
+     "author": "Kunal Mehta, Gergő Tisza",
+     "url": "https://www.mediawiki.org/wiki/Extension:PageViewInfo",
+     "vcs-system": "git",
+     "vcs-version": "e95984291b684203e8abb9e025f120d834ddf74d",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/PageViewInfo/+/e95984291b684203e8abb9e025f120d834ddf74d",
+     "vcs-date": "2026-11-19T01:14:51Z",
+     "license-name": "GPL-3.0-or-later",
+     "license": "/wiki/Special:Version/License/PageViewInfo"
+    },
+    {
+     "type": "other",
+     "name": "ReadingLists",
+     "descriptionmsg": "readinglists-desc",
+     "author": "[https://www.mediawiki.org/wiki/Readers/Reader_Experience Reader Experience Team], Bernard Wang, Dillon Hardy, Gergő Tisza, Jon Robson, Katie Filbert, Loren Mora, Steph Toyofuku, Volker E., Anne Tomasevich",
+     "url": "https://www.mediawiki.org/wiki/Extension:ReadingLists",
+     "version": "1.0.0-beta.1",
+     "vcs-system": "git",
+     "vcs-version": "930bcaa941d603873dbc2211001cdb3d9c9c780f",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/ReadingLists/+/930bcaa941d603873dbc2211001cdb3d9c9c780f",
+     "vcs-date": "2026-12-01T01:04:50Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/ReadingLists"
+    },
+    {
+     "type": "other",
+     "name": "TheWikipediaLibrary",
+     "namemsg": "thewikipedialibrary",
+     "descriptionmsg": "thewikipedialibrary-desc",
+     "author": "Kavitha Muthu, Roan Kattouw",
+     "url": "https://www.mediawiki.org/wiki/Extension:TheWikipediaLibrary",
+     "version": "1.0.1",
+     "vcs-system": "git",
+     "vcs-version": "5e0664f98b84a772c4d56085c52979216dc71612",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/TheWikipediaLibrary/+/5e0664f98b84a772c4d56085c52979216dc71612",
+     "vcs-date": "2026-11-19T02:38:43Z",
+     "license-name": "MIT",
+     "license": "/wiki/Special:Version/License/TheWikipediaLibrary"
+    },
+    {
+     "type": "other",
+     "name": "ParserMigration",
+     "descriptionmsg": "parsermigration-desc",
+     "author": "Tim Starling, C. Scott Ananian, ...",
+     "url": "https://www.mediawiki.org/wiki/Extension:ParserMigration",
+     "version": "2.0.0",
+     "vcs-system": "git",
+     "vcs-version": "13dd2dff6d1c53e48bdb44b868c758e567595314",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/ParserMigration/+/13dd2dff6d1c53e48bdb44b868c758e567595314",
+     "vcs-date": "2026-11-19T01:21:00Z"
+    },
+    {
+     "type": "other",
+     "name": "CommunityConfiguration",
+     "descriptionmsg": "communityconfiguration-desc",
+     "author": "Martin Urbanec, Sergio Gimeno, Michael Große, Cyndy Simiyu",
+     "url": "https://www.mediawiki.org/wiki/Extension:CommunityConfiguration",
+     "vcs-system": "git",
+     "vcs-version": "1b36e84c764259776abbb36dc3c5c72c0e41921a",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/CommunityConfiguration/+/1b36e84c764259776abbb36dc3c5c72c0e41921a",
+     "vcs-date": "2026-11-30T17:05:58Z",
+     "license-name": "GPL-3.0-or-later",
+     "license": "/wiki/Special:Version/License/CommunityConfiguration"
+    },
+    {
+     "type": "wikifamily",
+     "name": "CentralAuth",
+     "descriptionmsg": "centralauth-desc",
+     "author": "Brooke Vibber, Kunal Mehta, Sam Reed, Aaron Schulz, Brad Jorsch, Umherirrender, Marius Hoch, Andrew Garrett, Chris Steipp, Tim Starling, Gergő Tisza, Alexandre Emsenhuber, Victor Vasiliev, Glaisher, DannyS712, Peter Gehres, Bryan Davis, James D. Forrester, Taavi Väänänen, Alexander Vorwerk",
+     "url": "https://www.mediawiki.org/wiki/Extension:CentralAuth",
+     "vcs-system": "git",
+     "vcs-version": "d1b0518d8ba4e36bf36aae74c741fed117da4241",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/CentralAuth/+/d1b0518d8ba4e36bf36aae74c741fed117da4241",
+     "vcs-date": "2026-11-30T21:00:43Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/CentralAuth"
+    },
+    {
+     "type": "wikifamily",
+     "name": "GlobalCssJs",
+     "namemsg": "globalcssjs-extensionname",
+     "descriptionmsg": "globalcssjs-desc",
+     "author": "Ryan Schmidt, Szymon Świerkosz, Kunal Mehta",
+     "url": "https://www.mediawiki.org/wiki/Extension:GlobalCssJs",
+     "version": "3.4.0",
+     "vcs-system": "git",
+     "vcs-version": "8045430857e313896f51283ae0ee3156e45e7626",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/GlobalCssJs/+/8045430857e313896f51283ae0ee3156e45e7626",
+     "vcs-date": "2026-11-25T23:44:34Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/GlobalCssJs"
+    },
+    {
+     "type": "wikifamily",
+     "name": "GlobalUserPage",
+     "descriptionmsg": "globaluserpage-desc",
+     "author": "Kunal Mehta, Jack Phoenix",
+     "url": "https://www.mediawiki.org/wiki/Extension:GlobalUserPage",
+     "version": "0.11.1",
+     "vcs-system": "git",
+     "vcs-version": "945c1c31b93c9e4a186be2ef2d7578b39791ee23",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/GlobalUserPage/+/945c1c31b93c9e4a186be2ef2d7578b39791ee23",
+     "vcs-date": "2026-11-30T07:35:17Z",
+     "license-name": "GPL-3.0-or-later",
+     "license": "/wiki/Special:Version/License/GlobalUserPage"
+    },
+    {
+     "type": "wikifamily",
+     "name": "GlobalPreferences",
+     "descriptionmsg": "globalprefs-desc",
+     "author": "Kunal Mehta, Sam Wilson, Max Semenik",
+     "url": "https://www.mediawiki.org/wiki/Extension:GlobalPreferences",
+     "version": "0.1.2",
+     "vcs-system": "git",
+     "vcs-version": "9fa55aa5c1fbfc0d36dfa81f953624dc6b482e52",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/GlobalPreferences/+/9fa55aa5c1fbfc0d36dfa81f953624dc6b482e52",
+     "vcs-date": "2026-11-30T07:35:17Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/GlobalPreferences"
+    },
+    {
+     "type": "access",
+     "name": "EmailAuth",
+     "descriptionmsg": "emailauth-desc",
+     "author": "Tisza Gergő",
+     "url": "https://www.mediawiki.org/wiki/Extension:EmailAuth",
+     "version": "0.1.0",
+     "vcs-system": "git",
+     "vcs-version": "d2f9b6fb5a05bc0ea9bccfe443628d7bc8550b34",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/EmailAuth/+/d2f9b6fb5a05bc0ea9bccfe443628d7bc8550b34",
+     "vcs-date": "2026-11-20T15:05:08Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/EmailAuth"
+    },
+    {
+     "type": "editor",
+     "name": "WikiEditor",
+     "descriptionmsg": "wikieditor-desc",
+     "author": "Derk-Jan Hartman, Trevor Parscal, Roan Kattouw, Nimish Gautam, Adam Miller",
+     "url": "https://www.mediawiki.org/wiki/Extension:WikiEditor",
+     "version": "0.5.4",
+     "vcs-system": "git",
+     "vcs-version": "123538f0610c6145caffdac8a836ab3730992976",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/WikiEditor/+/123538f0610c6145caffdac8a836ab3730992976",
+     "vcs-date": "2026-11-30T07:35:33Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/WikiEditor"
+    },
+    {
+     "type": "editor",
+     "name": "CodeMirror",
+     "descriptionmsg": "codemirror-desc",
+     "author": "[https://www.mediawiki.org/wiki/User:Pastakhov Pavel Astakhov], Marijn Haverbeke, MusikAnimal, Bhsd, [https://www.mediawiki.org/wiki/User:Florianschmidtwelzow Florian Schmidt]",
+     "url": "https://www.mediawiki.org/wiki/Extension:CodeMirror",
+     "version": "6.0.0",
+     "vcs-system": "git",
+     "vcs-version": "f02c65b67d56b7edf3b9b9fe9cea27ab10ae62de",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/CodeMirror/+/f02c65b67d56b7edf3b9b9fe9cea27ab10ae62de",
+     "vcs-date": "2026-11-30T07:35:11Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/CodeMirror"
+    },
+    {
+     "type": "editor",
+     "name": "VisualEditor",
+     "descriptionmsg": "visualeditor-desc",
+     "author": "Alex Monk, Bartosz Dziewoński, C. Scott Ananian, Christian Williams, David Lynch, Ed Sanders, Inez Korczyński, James D. Forrester, Moriel Schottlender, Roan Kattouw, Rob Moen, Subramanya Sastry, Thalia Chan, Timo Tijhof, Trevor Parscal, ...",
+     "url": "https://www.mediawiki.org/wiki/Extension:VisualEditor",
+     "vcs-system": "git",
+     "vcs-version": "ab129cf966ed6cb452dd62d2518e01255b9c0814",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/VisualEditor/+/ab129cf966ed6cb452dd62d2518e01255b9c0814",
+     "vcs-date": "2026-12-04T19:39:31Z",
+     "license-name": "MIT",
+     "license": "/wiki/Special:Version/License/VisualEditor",
+     "credits": "/wiki/Special:Version/Credits/VisualEditor"
+    },
+    {
+     "type": "editor",
+     "name": "CodeEditor",
+     "descriptionmsg": "codeeditor-desc",
+     "author": "Brooke Vibber, Derk-Jan Hartman",
+     "url": "https://www.mediawiki.org/wiki/Extension:CodeEditor",
+     "vcs-system": "git",
+     "vcs-version": "b8ab7314afbabae6f0dc978f7d573523af128aa3",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/CodeEditor/+/b8ab7314afbabae6f0dc978f7d573523af128aa3",
+     "vcs-date": "2026-11-22T15:25:36Z",
+     "license-name": "GPL-2.0-or-later AND BSD-3-Clause",
+     "license": "/wiki/Special:Version/License/CodeEditor"
+    },
+    {
+     "type": "wikibase",
+     "name": "EntitySchema",
+     "descriptionmsg": "entityschema-desc",
+     "author": "The Wikidata team",
+     "url": "https://www.mediawiki.org/wiki/Extension:EntitySchema",
+     "vcs-system": "git",
+     "vcs-version": "ec72fc74b4089bbe01b5ea158f7ba52f4769df8e",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/EntitySchema/+/ec72fc74b4089bbe01b5ea158f7ba52f4769df8e",
+     "vcs-date": "2026-11-30T15:54:56Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/EntitySchema"
+    },
+    {
+     "type": "wikibase",
+     "name": "WikibaseClient",
+     "descriptionmsg": "wikibase-client-desc",
+     "author": "The Wikidata team",
+     "url": "https://www.mediawiki.org/wiki/Extension:Wikibase_Client",
+     "vcs-system": "git",
+     "vcs-version": "414ec35c3d7ce4d0dc1ecf51c6ed15ccacfb4045",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/Wikibase/+/414ec35c3d7ce4d0dc1ecf51c6ed15ccacfb4045",
+     "vcs-date": "2026-11-30T21:41:03Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/WikibaseClient",
+     "credits": "/wiki/Special:Version/Credits/WikibaseClient"
+    },
+    {
+     "type": "wikibase",
+     "name": "WikimediaBadges",
+     "descriptionmsg": "wikimediabadges-desc",
+     "author": "[https://www.mediawiki.org/wiki/User:Bene* Bene*], [https://www.mediawiki.org/wiki/User:Hoo_man Marius Hoch]",
+     "url": "https://www.mediawiki.org/wiki/Extension:WikimediaBadges",
+     "vcs-system": "git",
+     "vcs-version": "891f7a697ac0c752fef9b8aab9c64bc55e810584",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/WikimediaBadges/+/891f7a697ac0c752fef9b8aab9c64bc55e810584",
+     "vcs-date": "2026-11-19T03:25:49Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/WikimediaBadges"
+    },
+    {
+     "type": "wikibase",
+     "name": "WikibaseLexeme",
+     "descriptionmsg": "wikibaselexeme-desc",
+     "author": "The Wikidata team",
+     "url": "https://www.mediawiki.org/wiki/Extension:WikibaseLexeme",
+     "vcs-system": "git",
+     "vcs-version": "461c94a2261847dca13ade692d2c17dbc0c26b26",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/WikibaseLexeme/+/461c94a2261847dca13ade692d2c17dbc0c26b26",
+     "vcs-date": "2026-11-27T11:35:11Z",
+     "license-name": "GPL-2.0-or-later",
+     "license": "/wiki/Special:Version/License/WikibaseLexeme"
+    },
+    {
+     "type": "betafeatures",
+     "name": "RelatedArticles",
+     "descriptionmsg": "relatedarticles-desc",
+     "author": "[https://www.mediawiki.org/wiki/Reading/Web/Team Readers Web Team], Roland Unger, Hans Musil, Matthias Mullie, Sam Smith",
+     "url": "https://www.mediawiki.org/wiki/Extension:RelatedArticles",
+     "version": "3.1.0",
+     "vcs-system": "git",
+     "vcs-version": "152afe79a4bd73a7d6adfac679fbddd2ee465c3e",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/RelatedArticles/+/152afe79a4bd73a7d6adfac679fbddd2ee465c3e",
+     "vcs-date": "2026-11-19T01:51:41Z",
+     "license-name": "GPL-2.0-only",
+     "license": "/wiki/Special:Version/License/RelatedArticles"
+    },
+    {
+     "type": "api",
+     "name": "PageImages",
+     "descriptionmsg": "pageimages-desc",
+     "author": "Max Semenik",
+     "url": "https://www.mediawiki.org/wiki/Extension:PageImages",
+     "vcs-system": "git",
+     "vcs-version": "9576b01b58600052a20c028cead9e0478278b299",
+     "vcs-url": "https://gerrit.wikimedia.org/g/mediawiki/extensions/PageImages/+/9576b01b58600052a20c028cead9e0478278b299",
+     "vcs-date": "2026-11-19T07:35:08Z",
+     "license-name": "WTFPL",
+     "license": "/wiki/Special:Version/License/PageImages"
+    }
+   ],
+   "skins": [
+    {
+     "code": "vector-2022",
+     "name": "Vector (2022)",
+     "default": true
+    },
+    {
+     "code": "vector",
+     "name": "Vector legacy (2010)"
+    },
+    {
+     "code": "monobook",
+     "name": "MonoBook"
+    },
+    {
+     "code": "modern",
+     "name": "Modern",
+     "unusable": true
+    },
+    {
+     "code": "cologneblue",
+     "name": "Cologne Blue",
+     "unusable": true
+    },
+    {
+     "code": "timeless",
+     "name": "Timeless"
+    },
+    {
+     "code": "minerva",
+     "name": "MinervaNeue"
+    },
+    {
+     "code": "contenttranslation",
+     "name": "contenttranslation",
+     "unusable": true
+    },
+    {
+     "code": "fallback",
+     "name": "Fallback",
+     "unusable": true
+    },
+    {
+     "code": "apioutput",
+     "name": "ApiOutput",
+     "unusable": true
+    },
+    {
+     "code": "authentication-popup",
+     "name": "Authentication popup",
+     "unusable": true
+    },
+    {
+     "code": "json",
+     "name": "SkinJSON",
+     "unusable": true
+    }
+   ],
+   "libraries": [
+    {
+     "name": "bacon/bacon-qr-code",
+     "version": "3.1.1"
+    },
+    {
+     "name": "brick/math",
+     "version": "0.18.0"
+    },
+    {
+     "name": "christian-riesen/base32",
+     "version": "2.0.1"
+    },
+    {
+     "name": "composer/ca-bundle",
+     "version": "1.6.1"
+    },
+    {
+     "name": "composer/semver",
+     "version": "3.6.0"
+    },
+    {
+     "name": "dasprid/enum",
+     "version": "1.0.7"
+    },
+    {
+     "name": "data-values/common",
+     "version": "1.2.0"
+    },
+    {
+     "name": "data-values/data-values",
+     "version": "3.1.1"
+    },
+    {
+     "name": "data-values/geo",
+     "version": "4.6.0"
+    },
+    {
+     "name": "data-values/interfaces",
+     "version": "1.2.0"
+    },
+    {
+     "name": "data-values/number",
+     "version": "0.13.0"
+    },
+    {
+     "name": "data-values/serialization",
+     "version": "1.2.5"
+    },
+    {
+     "name": "data-values/time",
+     "version": "1.2.0"
+    },
+    {
+     "name": "defuse/php-encryption",
+     "version": "2.4.0"
+    },
+    {
+     "name": "diff/diff",
+     "version": "3.4.0"
+    },
+    {
+     "name": "doctrine/lexer",
+     "version": "3.0.1"
+    },
+    {
+     "name": "egulias/email-validator",
+     "version": "4.0.4"
+    },
+    {
+     "name": "elasticsearch/elasticsearch",
+     "version": "7.17.3"
+    },
+    {
+     "name": "endroid/qr-code",
+     "version": "6.0.9"
+    },
+    {
+     "name": "ezimuel/guzzlestreams",
+     "version": "4.1.0"
+    },
+    {
+     "name": "ezimuel/ringphp",
+     "version": "1.4.1"
+    },
+    {
+     "name": "firebase/php-jwt",
+     "version": "7.0.3"
+    },
+    {
+     "name": "geoip2/geoip2",
+     "version": "3.3.0"
+    },
+    {
+     "name": "guzzlehttp/guzzle",
+     "version": "7.16.5"
+    },
+    {
+     "name": "guzzlehttp/promises",
+     "version": "2.6.2"
+    },
+    {
+     "name": "guzzlehttp/psr7",
+     "version": "2.13.5"
+    },
+    {
+     "name": "hartman/vtt-vivid",
+     "version": "1.0.3"
+    },
+    {
+     "name": "jakobo/hotp-php",
+     "version": "2.2.0"
+    },
+    {
+     "name": "james-heinrich/getid3",
+     "version": "1.9.28"
+    },
+    {
+     "name": "justinrainbow/json-schema",
+     "version": "6.14.0"
+    },
+    {
+     "name": "lcobucci/jwt",
+     "version": "5.6.2"
+    },
+    {
+     "name": "league/event",
+     "version": "3.0.3"
+    },
+    {
+     "name": "league/oauth2-server",
+     "version": "9.5.0"
+    },
+    {
+     "name": "league/uri",
+     "version": "7.8.1"
+    },
+    {
+     "name": "league/uri-components",
+     "version": "7.8.1"
+    },
+    {
+     "name": "league/uri-interfaces",
+     "version": "7.8.1"
+    },
+    {
+     "name": "marc-mabe/php-enum",
+     "version": "4.7.2"
+    },
+    {
+     "name": "maxmind-db/reader",
+     "version": "1.13.1"
+    },
+    {
+     "name": "maxmind/web-service-common",
+     "version": "0.11.1"
+    },
+    {
+     "name": "mck89/peast",
+     "version": "1.18.0"
+    },
+    {
+     "name": "monolog/monolog",
+     "version": "3.12.1"
+    },
+    {
+     "name": "mustangostang/spyc",
+     "version": "0.6.3"
+    },
+    {
+     "name": "nikic/php-parser",
+     "version": "5.8.0"
+    },
+    {
+     "name": "nyholm/dsn",
+     "version": "2.0.1"
+    },
+    {
+     "name": "okvpn/clock-lts",
+     "version": "1.0.0"
+    },
+    {
+     "name": "onoi/message-reporter",
+     "version": "1.4.2"
+    },
+    {
+     "name": "oojs/oojs-ui",
+     "version": "0.54.3"
+    },
+    {
+     "name": "paragonie/constant_time_encoding",
+     "version": "3.1.3"
+    },
+    {
+     "name": "pear/net_url2",
+     "version": "2.2.3"
+    },
+    {
+     "name": "pimple/pimple",
+     "version": "3.6.2"
+    },
+    {
+     "name": "pleonasm/bloom-filter",
+     "version": "1.0.4"
+    },
+    {
+     "name": "psr/clock",
+     "version": "1.0.0"
+    },
+    {
+     "name": "psr/container",
+     "version": "2.0.2"
+    },
+    {
+     "name": "psr/event-dispatcher",
+     "version": "1.0.0"
+    },
+    {
+     "name": "psr/http-client",
+     "version": "1.0.3"
+    },
+    {
+     "name": "psr/http-factory",
+     "version": "1.1.0"
+    },
+    {
+     "name": "psr/http-message",
+     "version": "2.0"
+    },
+    {
+     "name": "psr/http-server-handler",
+     "version": "1.0.2"
+    },
+    {
+     "name": "psr/http-server-middleware",
+     "version": "1.0.2"
+    },
+    {
+     "name": "psr/log",
+     "version": "3.0.2"
+    },
+    {
+     "name": "psr/simple-cache",
+     "version": "3.0.0"
+    },
+    {
+     "name": "psy/psysh",
+     "version": "0.12.24"
+    },
+    {
+     "name": "ralouphie/getallheaders",
+     "version": "3.0.3"
+    },
+    {
+     "name": "react/promise",
+     "version": "3.3.0"
+    },
+    {
+     "name": "report-uri/dbsc-php",
+     "version": "0.2.1"
+    },
+    {
+     "name": "ruflin/elastica",
+     "version": "7.3.2"
+    },
+    {
+     "name": "serialization/serialization",
+     "version": "4.1.0"
+    },
+    {
+     "name": "spatie/icalendar-generator",
+     "version": "3.3.0"
+    },
+    {
+     "name": "spomky-labs/cbor-php",
+     "version": "3.4.2"
+    },
+    {
+     "name": "spomky-labs/pki-framework",
+     "version": "1.6.3"
+    },
+    {
+     "name": "swaggest/json-diff",
+     "version": "3.12.1"
+    },
+    {
+     "name": "symfony/clock",
+     "version": "7.4.21"
+    },
+    {
+     "name": "symfony/console",
+     "version": "7.4.24"
+    },
+    {
+     "name": "symfony/deprecation-contracts",
+     "version": "3.8.1"
+    },
+    {
+     "name": "symfony/event-dispatcher",
+     "version": "7.4.17"
+    },
+    {
+     "name": "symfony/event-dispatcher-contracts",
+     "version": "3.8.1"
+    },
+    {
+     "name": "symfony/mailer",
+     "version": "7.4.24"
+    },
+    {
+     "name": "symfony/mime",
+     "version": "7.4.24"
+    },
+    {
+     "name": "symfony/polyfill-php84",
+     "version": "1.43.0"
+    },
+    {
+     "name": "symfony/polyfill-php85",
+     "version": "1.44.0"
+    },
+    {
+     "name": "symfony/polyfill-php86",
+     "version": "1.43.0"
+    },
+    {
+     "name": "symfony/process",
+     "version": "7.4.24"
+    },
+    {
+     "name": "symfony/property-access",
+     "version": "7.4.24"
+    },
+    {
+     "name": "symfony/property-info",
+     "version": "7.4.24"
+    },
+    {
+     "name": "symfony/serializer",
+     "version": "7.4.24"
+    },
+    {
+     "name": "symfony/service-contracts",
+     "version": "3.8.1"
+    },
+    {
+     "name": "symfony/string",
+     "version": "7.4.24"
+    },
+    {
+     "name": "symfony/translation",
+     "version": "7.4.24"
+    },
+    {
+     "name": "symfony/translation-contracts",
+     "version": "3.8.1"
+    },
+    {
+     "name": "symfony/type-info",
+     "version": "7.4.24"
+    },
+    {
+     "name": "symfony/uid",
+     "version": "7.4.21"
+    },
+    {
+     "name": "symfony/validator",
+     "version": "7.4.24"
+    },
+    {
+     "name": "symfony/var-dumper",
+     "version": "7.4.24"
+    },
+    {
+     "name": "symfony/yaml",
+     "version": "7.4.24"
+    },
+    {
+     "name": "web-auth/cose-lib",
+     "version": "4.8.2"
+    },
+    {
+     "name": "web-auth/webauthn-lib",
+     "version": "5.3.14"
+    },
+    {
+     "name": "webonyx/graphql-php",
+     "version": "15.39.0"
+    },
+    {
+     "name": "wikimedia/assert",
+     "version": "0.5.1"
+    },
+    {
+     "name": "wikimedia/at-ease",
+     "version": "3.0.0"
+    },
+    {
+     "name": "wikimedia/base-convert",
+     "version": "2.0.2"
+    },
+    {
+     "name": "wikimedia/bcp-47-code",
+     "version": "2.0.3"
+    },
+    {
+     "name": "wikimedia/cdb",
+     "version": "3.0.0"
+    },
+    {
+     "name": "wikimedia/cldr-plural-rule-parser",
+     "version": "3.0.2"
+    },
+    {
+     "name": "wikimedia/codex",
+     "version": "0.8.0"
+    },
+    {
+     "name": "wikimedia/common-passwords",
+     "version": "0.5.1"
+    },
+    {
+     "name": "wikimedia/composer-merge-plugin",
+     "version": "2.1.0"
+    },
+    {
+     "name": "wikimedia/css-sanitizer",
+     "version": "6.2.2"
+    },
+    {
+     "name": "wikimedia/cssjanus",
+     "version": "2.3.1"
+    },
+    {
+     "name": "wikimedia/equivset",
+     "version": "1.7.1"
+    },
+    {
+     "name": "wikimedia/html-formatter",
+     "version": "4.1.0"
+    },
+    {
+     "name": "wikimedia/idle-dom",
+     "version": "2.1.1"
+    },
+    {
+     "name": "wikimedia/ip-utils",
+     "version": "6.0.1"
+    },
+    {
+     "name": "wikimedia/json-codec",
+     "version": "5.1.0"
+    },
+    {
+     "name": "wikimedia/language-data",
+     "version": "1.1.14"
+    },
+    {
+     "name": "wikimedia/less.php",
+     "version": "5.5.1"
+    },
+    {
+     "name": "wikimedia/lucene-explain-parser",
+     "version": "2.0.0"
+    },
+    {
+     "name": "wikimedia/metrics-platform",
+     "version": "4.4.0"
+    },
+    {
+     "name": "wikimedia/minify",
+     "version": "2.12.0"
+    },
+    {
+     "name": "wikimedia/normalized-exception",
+     "version": "2.1.1"
+    },
+    {
+     "name": "wikimedia/object-factory",
+     "version": "7.0.0"
+    },
+    {
+     "name": "wikimedia/parsoid",
+     "version": "0.25.0-a5"
+    },
+    {
+     "name": "wikimedia/purtle",
+     "version": "2.0.0"
+    },
+    {
+     "name": "wikimedia/relpath",
+     "version": "4.1.1"
+    },
+    {
+     "name": "wikimedia/remex-html",
+     "version": "6.0.0"
+    },
+    {
+     "name": "wikimedia/request-timeout",
+     "version": "3.0.0"
+    },
+    {
+     "name": "wikimedia/running-stat",
+     "version": "2.2.0"
+    },
+    {
+     "name": "wikimedia/scoped-callback",
+     "version": "5.0.0"
+    },
+    {
+     "name": "wikimedia/services",
+     "version": "4.0.0"
+    },
+    {
+     "name": "wikimedia/shellbox",
+     "version": "4.5.2"
+    },
+    {
+     "name": "wikimedia/testing-access-wrapper",
+     "version": "4.0.0"
+    },
+    {
+     "name": "wikimedia/textcat",
+     "version": "2.0.0"
+    },
+    {
+     "name": "wikimedia/timestamp",
+     "version": "5.1.0"
+    },
+    {
+     "name": "wikimedia/utfnormal",
+     "version": "4.0.0"
+    },
+    {
+     "name": "wikimedia/wait-condition-loop",
+     "version": "2.0.2"
+    },
+    {
+     "name": "wikimedia/wikipeg",
+     "version": "6.1.1"
+    },
+    {
+     "name": "wikimedia/wrappedstring",
+     "version": "4.1.0"
+    },
+    {
+     "name": "wikimedia/xmp-reader",
+     "version": "0.11.0"
+    },
+    {
+     "name": "wikimedia/zest-css",
+     "version": "4.1.1"
+    },
+    {
+     "name": "wmde/php-vuejs-templating",
+     "version": "2.2.0-beta.12"
+    },
+    {
+     "name": "zordius/lightncandy",
+     "version": "1.2.6"
+    }
+   ],
+   "namespaces": {
+    "-2": {
+     "id": -2,
+     "case": "first-letter",
+     "name": "Media",
+     "subpages": false,
+     "canonical": "Media",
+     "content": false,
+     "nonincludable": false
+    },
+    "-1": {
+     "id": -1,
+     "case": "first-letter",
+     "name": "Special",
+     "subpages": false,
+     "canonical": "Special",
+     "content": false,
+     "nonincludable": false
+    },
+    "0": {
+     "id": 0,
+     "case": "first-letter",
+     "name": "",
+     "subpages": false,
+     "content": true,
+     "nonincludable": false
+    },
+    "1": {
+     "id": 1,
+     "case": "first-letter",
+     "name": "Talk",
+     "subpages": true,
+     "canonical": "Talk",
+     "content": false,
+     "nonincludable": false
+    },
+    "2": {
+     "id": 2,
+     "case": "first-letter",
+     "name": "User",
+     "subpages": true,
+     "canonical": "User",
+     "content": false,
+     "nonincludable": false
+    },
+    "3": {
+     "id": 3,
+     "case": "first-letter",
+     "name": "User talk",
+     "subpages": true,
+     "canonical": "User talk",
+     "content": false,
+     "nonincludable": false
+    },
+    "4": {
+     "id": 4,
+     "case": "first-letter",
+     "name": "Wikipedia",
+     "subpages": true,
+     "canonical": "Project",
+     "content": false,
+     "nonincludable": false
+    },
+    "5": {
+     "id": 5,
+     "case": "first-letter",
+     "name": "Wikipedia talk",
+     "subpages": true,
+     "canonical": "Project talk",
+     "content": false,
+     "nonincludable": false
+    },
+    "6": {
+     "id": 6,
+     "case": "first-letter",
+     "name": "File",
+     "subpages": false,
+     "canonical": "File",
+     "content": false,
+     "nonincludable": false
+    },
+    "7": {
+     "id": 7,
+     "case": "first-letter",
+     "name": "File talk",
+     "subpages": true,
+     "canonical": "File talk",
+     "content": false,
+     "nonincludable": false
+    },
+    "8": {
+     "id": 8,
+     "case": "first-letter",
+     "name": "MediaWiki",
+     "subpages": true,
+     "canonical": "MediaWiki",
+     "content": false,
+     "nonincludable": false,
+     "namespaceprotection": "editinterface"
+    },
+    "9": {
+     "id": 9,
+     "case": "first-letter",
+     "name": "MediaWiki talk",
+     "subpages": true,
+     "canonical": "MediaWiki talk",
+     "content": false,
+     "nonincludable": false
+    },
+    "10": {
+     "id": 10,
+     "case": "first-letter",
+     "name": "Template",
+     "subpages": true,
+     "canonical": "Template",
+     "content": false,
+     "nonincludable": false
+    },
+    "11": {
+     "id": 11,
+     "case": "first-letter",
+     "name": "Template talk",
+     "subpages": true,
+     "canonical": "Template talk",
+     "content": false,
+     "nonincludable": false
+    },
+    "12": {
+     "id": 12,
+     "case": "first-letter",
+     "name": "Help",
+     "subpages": true,
+     "canonical": "Help",
+     "content": false,
+     "nonincludable": false
+    },
+    "13": {
+     "id": 13,
+     "case": "first-letter",
+     "name": "Help talk",
+     "subpages": true,
+     "canonical": "Help talk",
+     "content": false,
+     "nonincludable": false
+    },
+    "14": {
+     "id": 14,
+     "case": "first-letter",
+     "name": "Category",
+     "subpages": false,
+     "canonical": "Category",
+     "content": false,
+     "nonincludable": false
+    },
+    "15": {
+     "id": 15,
+     "case": "first-letter",
+     "name": "Category talk",
+     "subpages": true,
+     "canonical": "Category talk",
+     "content": false,
+     "nonincludable": false
+    },
+    "710": {
+     "id": 710,
+     "case": "first-letter",
+     "name": "TimedText",
+     "subpages": false,
+     "canonical": "TimedText",
+     "content": false,
+     "nonincludable": false
+    },
+    "711": {
+     "id": 711,
+     "case": "first-letter",
+     "name": "TimedText talk",
+     "subpages": false,
+     "canonical": "TimedText talk",
+     "content": false,
+     "nonincludable": false
+    },
+    "828": {
+     "id": 828,
+     "case": "first-letter",
+     "name": "Module",
+     "subpages": true,
+     "canonical": "Module",
+     "content": false,
+     "nonincludable": false
+    },
+    "829": {
+     "id": 829,
+     "case": "first-letter",
+     "name": "Module talk",
+     "subpages": true,
+     "canonical": "Module talk",
+     "content": false,
+     "nonincludable": false
+    },
+    "1728": {
+     "id": 1728,
+     "case": "first-letter",
+     "name": "Event",
+     "subpages": true,
+     "canonical": "Event",
+     "content": false,
+     "nonincludable": false
+    },
+    "1729": {
+     "id": 1729,
+     "case": "first-letter",
+     "name": "Event talk",
+     "subpages": true,
+     "canonical": "Event talk",
+     "content": false,
+     "nonincludable": false
+    }
+   },
+   "interwikimap": [
+    {
+     "prefix": "c",
+     "local": true,
+     "url": "https://commons.wikimedia.org/wiki/$1",
+     "protorel": false
+    },
+    {
+     "prefix": "m",
+     "local": true,
+     "url": "https://meta.wikimedia.org/wiki/$1",
+     "protorel": false
+    },
+    {
+     "prefix": "meta",
+     "local": true,
+     "url": "https://meta.wikimedia.org/wiki/$1",
+     "protorel": false
+    },
+    {
+     "prefix": "d",
+     "local": true,
+     "url": "https://www.wikidata.org/wiki/$1",
+     "protorel": false
+    },
+    {
+     "prefix": "f",
+     "local": true,
+     "url": "https://www.wikifunctions.org/wiki/$1",
+     "protorel": false
+    },
+    {
+     "prefix": "abstract",
+     "local": true,
+     "url": "https://abstract.wikipedia.org/wiki/$1",
+     "protorel": false
+    },
+    {
+     "prefix": "acc",
+     "url": "https://accounts.wmflabs.org/internal.php/viewRequest?id=$1",
+     "protorel": false
+    },
+    {
+     "prefix": "acronym",
+     "url": "https://www.acronymfinder.com/$1.html",
+     "protorel": false
+    }
+   ]
+  }
+ }
+}

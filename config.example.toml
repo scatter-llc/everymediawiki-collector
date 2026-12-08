@@ -23,3 +23,15 @@ http_timeout = 30.0
 # its scope is decided.
 exclude_sources = ["fandom"]
 exclude_domains = ["fandom.com", "wikia.com", "wikia.org"]
+
+# --- emw check ---
+check_concurrency = 50        # requests in flight at once
+host_interval = 1.0           # seconds between requests to one host, and to one IP
+check_timeout = 20.0
+dns_precheck = true           # resolve hosts first; unresolvable hosts fail without a request
+check_interval_days = 7.0
+stable_interval_days = 30.0   # for wikis listed by stable_sources
+stable_sources = ["wikimedia"]
+retry_delays_days = [1.0, 3.0, 7.0]   # after the 1st, 2nd, ... consecutive failure
+private_recheck_days = 30.0
+defunct_recheck_days = 90.0   # defunct wikis are still rechecked, rarely
