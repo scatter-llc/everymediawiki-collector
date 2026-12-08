@@ -8,7 +8,8 @@
 
     emw check [--limit N] [--all | --wiki ID ...]  check due wikis
 
-``report`` is added in a later phase.
+    emw report [--since 7d] [--json]       registry and run summary
+    emw maintain [--dry-run]               partitions ahead; prune old check_log months
 """
 
 from __future__ import annotations
@@ -65,6 +66,17 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("--wiki", type=int, nargs="+", metavar="ID", help="check these wikis only (even if excluded)")
     check.add_argument("--limit", type=int, metavar="N", help="check at most N wikis")
     check.add_argument("--concurrency", type=int, metavar="N", help="requests in flight at once (default from config)")
+
+    report = commands.add_parser("report", help="summarize the registry, syncs and recent checks")
+    report.add_argument("--since", default="7d", metavar="WHEN",
+                        help="start of the 'recent' sections: 7d, 12h, 2w or an ISO date (default 7d)")
+    report.add_argument("--json", action="store_true", help="print JSON instead of text")
+    report.add_argument("--limit", type=int, default=20, metavar="N", help="rows per list (default 20)")
+
+    maintain = commands.add_parser("maintain", help="create upcoming partitions; drop old check_log months")
+    maintain.add_argument("--dry-run", action="store_true", help="only say what would be dropped")
+    maintain.add_argument("--retention-months", type=int, metavar="N",
+                          help="keep this many months of check_log (default from config)")
 
     cap = sources_cmd.add_parser("capture", help="save raw source pages as JSON files")
     cap.add_argument("names", **names)
@@ -137,6 +149,7 @@ def _print_merge(result) -> None:
         f"{result.wikis_created} new wiki(s), {result.listings_linked} listing(s) linked, "
         f"{result.listings_relinked} moved; {result.domains_added} new domain(s); "
         f"{result.excluded} newly excluded, {result.unexcluded} no longer excluded; "
+        f"{result.renamed} renamed; "
         f"{result.conflicts_new} new conflict(s)"
     )
     for c in result.conflicts[:20]:
@@ -174,6 +187,43 @@ def cmd_check(args, settings: Settings) -> int:
         print(f"  {summary.lost_lease} result(s) not recorded: lease lost (another worker took over)")
     if summary.outcomes.get("skipped"):
         print("  skipped checks failed on our side (e.g. a proxy refused); those wikis are unchanged")
+    return 0
+
+
+def cmd_report(args, settings: Settings) -> int:
+    import json
+
+    from .report import build_report, format_report, parse_since
+
+    since = parse_since(args.since)
+    engine = _engine(settings)
+    if not _schema_ready(engine):
+        return 2
+    report = build_report(engine, since, limit=args.limit)
+    if args.json:
+        print(json.dumps(report, default=lambda o: o.isoformat() if hasattr(o, "isoformat") else str(o),
+                         indent=2))
+    else:
+        print(format_report(report))
+    return 0
+
+
+def cmd_maintain(args, settings: Settings) -> int:
+    from .maintain import maintain
+
+    engine = _engine(settings)
+    if not _schema_ready(engine):
+        return 2
+    months = args.retention_months or settings.check_log_retention_months
+    r = maintain(engine, months, dry_run=args.dry_run)
+    verb = "would drop" if args.dry_run else "dropped"
+    print(f"maintain: {r.partitions_created} partition(s) created; {verb} {len(r.dropped)} check_log "
+          f"month(s) older than {months} months" + (f" ({', '.join(r.dropped)})" if r.dropped else "")
+          + (f"; {r.default_rows_deleted} old row(s) {'to delete' if args.dry_run else 'deleted'} "
+             "from check_log_default" if r.default_rows_deleted else ""))
+    for table, n in r.default_rows.items():
+        if n:
+            print(f"  note: {n} row(s) in {table}_default, outside the monthly partitions")
     return 0
 
 
@@ -240,6 +290,10 @@ def main(argv: list[str] | None = None) -> int:
                 return code
         if args.command == "check":
             return cmd_check(args, settings)
+        if args.command == "report":
+            return cmd_report(args, settings)
+        if args.command == "maintain":
+            return cmd_maintain(args, settings)
         if args.command == "sources":
             if args.sources_command == "list":
                 return cmd_sources_list()

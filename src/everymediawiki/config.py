@@ -57,6 +57,8 @@ class Settings:
     private_recheck_days: float = 30.0
     defunct_recheck_days: float = 90.0
     lease_minutes: float = 120.0
+    check_log_retention_months: int = 13
+    """``emw maintain`` drops ``check_log`` months older than this. ``statistics`` is never pruned."""
 
     @property
     def user_agent(self) -> str:

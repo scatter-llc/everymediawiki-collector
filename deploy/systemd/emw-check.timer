@@ -1,0 +1,12 @@
+[Unit]
+Description=Hourly EveryMediaWiki checks of due wikis
+
+# A run still going when the next one is due is not started twice: systemd
+# skips activating a oneshot service that is still running.
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

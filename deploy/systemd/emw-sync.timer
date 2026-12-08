@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly EveryMediaWiki source sync
+
+[Timer]
+OnCalendar=Mon *-*-* 03:17:00 UTC
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

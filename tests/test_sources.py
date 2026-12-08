@@ -40,6 +40,7 @@ def test_wikimedia_real_sitematrix():
     assert got["dewiktionary"].site_name == "German Wiktionary"
     assert got["enwikinews"].site_name == "English Wikinews"
     assert got["metawiki"].site_name == "Meta-Wiki"  # special wikis keep their own name
+    assert got["wikidatawiki"].site_name == "Wikidata"  # not the matrix's generic "Wikipedia"
     assert en.raw["lang"] == "en" and en.raw["localname"] == "English"
     assert located(en) == ("en.wikipedia.org", "en.wikipedia.org", "")
     assert got["aawiki"].status == ("closed",)

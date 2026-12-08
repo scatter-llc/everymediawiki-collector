@@ -1,0 +1,27 @@
+[Unit]
+Description=EveryMediaWiki: create partitions, prune old check_log months
+Documentation=https://github.com/scatter-llc/everymediawiki-collector
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+User=emw
+Group=emw
+EnvironmentFile=/etc/everymediawiki/env
+# Needs no local files: it reads the network and writes only to Postgres.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+Nice=10
+ExecStart=/opt/everymediawiki/.venv/bin/emw maintain

@@ -1,0 +1,10 @@
+# EveryMediaWiki without systemd: install with `crontab -u emw crontab.example`.
+# The environment file sets EMW_DATABASE_URL and EMW_CONFIG; flock keeps a slow
+# run from overlapping the next one. Times are in the cron daemon's time zone.
+SHELL=/bin/bash
+EMW=/opt/everymediawiki/.venv/bin/emw
+ENVFILE=/etc/everymediawiki/env
+
+17 3 * * 1  set -a; . $ENVFILE; flock -n /tmp/emw-sync.lock     $EMW sources sync
+7 * * * *   set -a; . $ENVFILE; flock -n /tmp/emw-check.lock    $EMW check
+41 4 * * 0  set -a; . $ENVFILE; flock -n /tmp/emw-maintain.lock $EMW maintain

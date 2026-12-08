@@ -35,3 +35,6 @@ stable_sources = ["wikimedia"]
 retry_delays_days = [7.0]     # after the 1st, 2nd, ... consecutive failure; the last repeats
 private_recheck_days = 30.0
 defunct_recheck_days = 90.0   # defunct wikis are still rechecked, rarely
+
+# --- emw maintain ---
+check_log_retention_months = 13   # older check_log months are dropped; statistics are kept

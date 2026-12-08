@@ -155,6 +155,60 @@ check` can run on several machines at once; a worker whose lease ran out does
 not record its late result. A run keeps up to `check_pending` wikis claimed, so
 a farm being checked at one request per second doesn't hold up the rest.
 
+## Reports
+
+```bash
+emw report                # the last 7 days
+emw report --since 24h    # or 2w, or an ISO date
+emw report --json         # the same figures as JSON, for dashboards
+```
+
+The report shows wikis by status; per source, its listings, the wikis it lists
+(only it, online, defunct) and listings without a usable location; how many
+wikis each number of sources lists, and which sources overlap; the last sync of
+each source and its last complete one; recent checks by outcome with median
+time, and failures by error; the backlog of due and late checks; wikis that
+went defunct or came online; open merge conflicts; and MediaWiki versions in
+use. Read-only.
+
+## Maintenance
+
+```bash
+emw maintain --dry-run    # say what would be dropped
+emw maintain
+```
+
+Creates monthly partitions three months ahead (the checker does too) and drops
+`check_log` months older than `check_log_retention_months` (13). `statistics`
+is data and is never pruned. Rows that fell outside the monthly partitions are
+reported.
+
+## Running on a schedule
+
+`deploy/` has systemd units and a crontab for a host with the package installed
+in `/opt/everymediawiki/.venv` and a system user `emw`:
+
+| Unit | When | Runs |
+|---|---|---|
+| `emw-sync.timer` | Mondays 03:17 UTC | `emw sources sync` (then merge) |
+| `emw-check.timer` | hourly | `emw check` (only due wikis; most runs are short) |
+| `emw-maintain.timer` | Sundays 04:41 UTC | `emw maintain` |
+
+```bash
+sudo install -d -m 0750 -o root -g emw /etc/everymediawiki
+sudo install -m 0640 -o root -g emw deploy/everymediawiki.env.example /etc/everymediawiki/env
+sudoedit /etc/everymediawiki/env   # set the real database password
+sudo cp deploy/systemd/emw-* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now emw-sync.timer emw-check.timer emw-maintain.timer
+```
+
+Run `emw --init-db` after each upgrade; the services refuse to run against an
+outdated schema. A check run still going when the next is due is not started
+twice (systemd skips a running oneshot; the crontab uses `flock`), and several
+check workers on different machines are safe anyway because wikis are leased.
+Logs go to the journal: `journalctl -u emw-check`.
+
 ## Data model
 
 | Table | Holds |

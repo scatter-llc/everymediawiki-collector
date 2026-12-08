@@ -1,0 +1,9 @@
+[Unit]
+Description=Weekly EveryMediaWiki housekeeping
+
+[Timer]
+OnCalendar=Sun *-*-* 04:41:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
