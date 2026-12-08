@@ -1,0 +1,18 @@
+EveryMediaWiki collector
+
+This project began as a fork of the scraper scripts (scripts/ and sql/) of the
+MediaWiki WikiApiary extension:
+
+    https://gerrit.wikimedia.org/r/plugins/gitiles/mediawiki/extensions/WikiApiary
+    (GitHub mirror: https://github.com/wikimedia/mediawiki-extensions-WikiApiary)
+
+    Authors: Cindy Cicalese, Charly Cobben
+    License: MIT (see COPYING, reproduced unchanged from upstream)
+
+The history of those files up to upstream commit c4f9a4b ("Updated scripts")
+is preserved in this repository. The current code is a rewrite: it keeps the
+upstream approach of reading each wiki's siteinfo API and recording only
+changed extension and skin versions, but replaces the storage model, the
+scheduling and the source handling.
+
+No code from WikiApiary/wikibees is included; that repository carries no license.

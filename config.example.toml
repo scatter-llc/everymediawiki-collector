@@ -1,0 +1,18 @@
+# EveryMediaWiki collector configuration.
+# Copy to config.toml (git-ignored) and point EMW_CONFIG or --config at it.
+#
+# The database URL is NOT read from this file because it carries a password.
+# Set it in the environment instead:
+#   EMW_DATABASE_URL=postgresql://emw:secret@db.example/emw
+
+# Sent in the User-Agent of every request to a monitored wiki:
+#   EveryMediaWikiBot/<version> (+<contact_url>)
+contact_url = "https://librarybase.org/wiki/Project:Analytics/EveryMediaWiki"
+
+log_level = "INFO"
+
+# A wiki is marked defunct after this many consecutive failed checks.
+defunct_after_failures = 3
+
+# Sources whose candidates are stored but never checked.
+exclude_sources = ["fandom"]

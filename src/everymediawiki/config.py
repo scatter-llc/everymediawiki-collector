@@ -1,0 +1,74 @@
+"""Settings: an optional TOML file, overridden by environment variables.
+
+Secrets (the database URL carries a password) belong in the environment, not
+in the config file. See ``config.example.toml``.
+"""
+
+from __future__ import annotations
+
+import os
+import tomllib
+from dataclasses import dataclass, field, fields
+from pathlib import Path
+
+from . import __version__
+
+DEFAULT_CONTACT_URL = "https://librarybase.org/wiki/Project:Analytics/EveryMediaWiki"
+
+ENV_DATABASE_URL = "EMW_DATABASE_URL"
+ENV_CONFIG = "EMW_CONFIG"
+
+
+class ConfigError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class Settings:
+    database_url: str | None = None
+    contact_url: str = DEFAULT_CONTACT_URL
+    log_level: str = "INFO"
+    defunct_after_failures: int = 3
+    exclude_sources: tuple[str, ...] = field(default=("fandom",))
+    """Sources whose candidates are stored but never checked (open decision 2)."""
+
+    @property
+    def user_agent(self) -> str:
+        return f"EveryMediaWikiBot/{__version__} (+{self.contact_url})"
+
+    def require_database_url(self) -> str:
+        if not self.database_url:
+            raise ConfigError(
+                f"No database configured: set {ENV_DATABASE_URL}, "
+                "e.g. postgresql://user:password@host/dbname"
+            )
+        return self.database_url
+
+
+def load_settings(path: str | os.PathLike[str] | None = None) -> Settings:
+    """Read settings from ``path`` (or ``$EMW_CONFIG``) and the environment."""
+    values: dict[str, object] = {}
+    path = path or os.environ.get(ENV_CONFIG)
+    if path:
+        try:
+            with Path(path).open("rb") as fh:
+                data = tomllib.load(fh)
+        except FileNotFoundError as exc:
+            raise ConfigError(f"Config file not found: {path}") from exc
+        except tomllib.TOMLDecodeError as exc:
+            raise ConfigError(f"Invalid TOML in {path}: {exc}") from exc
+        known = {f.name for f in fields(Settings)}
+        unknown = set(data) - known
+        if unknown:
+            raise ConfigError(f"Unknown setting(s) in {path}: {', '.join(sorted(unknown))}")
+        if "database_url" in data:
+            raise ConfigError(
+                f"Put the database URL in {ENV_DATABASE_URL}, not in {path}: it holds a password."
+            )
+        values.update(data)
+        if "exclude_sources" in values:
+            values["exclude_sources"] = tuple(values["exclude_sources"])  # type: ignore[arg-type]
+
+    if url := os.environ.get(ENV_DATABASE_URL):
+        values["database_url"] = url
+    return Settings(**values)  # type: ignore[arg-type]

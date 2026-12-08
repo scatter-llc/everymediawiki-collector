@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "everymediawiki-collector"
+dynamic = ["version"]
+description = "Registry and change-only checker for MediaWiki wikis, backed by PostgreSQL."
+readme = "README.md"
+license = "MIT"
+license-files = ["COPYING", "NOTICE"]
+requires-python = ">=3.11"
+dependencies = [
+    "sqlalchemy>=2.0",
+    "psycopg[binary]>=3.1",
+    "alembic>=1.13",
+    "idna>=3.6",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+emw = "everymediawiki.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "everymediawiki.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+everymediawiki = ["migrations/script.py.mako"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "src"]
+addopts = "--doctest-modules --import-mode=importlib --ignore=src/everymediawiki/migrations"
+markers = ["postgres: needs a PostgreSQL server (set EMW_TEST_DATABASE_URL)"]

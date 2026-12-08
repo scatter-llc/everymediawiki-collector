@@ -1,0 +1,103 @@
+# EveryMediaWiki collector
+
+A standalone collector that keeps a registry of MediaWiki wikis in PostgreSQL
+and records what each wiki's own API reports about it: siteinfo, extensions,
+skins, libraries and statistics. Only *changes* are stored: each observed value
+has a validity interval, and unchanged values are merely re-confirmed.
+
+It reads from the wikis it monitors and from public wiki directories, and
+writes to nothing but its own database. Exporters (Librarybase, Triplespace, a
+WikiApiary-style frontend) are separate programs that read from the database.
+
+> **Status:** phase 1 of 6. Schema, migrations, configuration and domain
+> normalization are done. Source readers (`emw sources sync`), the checker
+> (`emw check`) and `emw report` are not written yet.
+
+## Setup
+
+Requires Python 3.11+ and PostgreSQL 12+ (developed against 16).
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e ".[test]"
+```
+
+Create a database and a role, then initialize the schema:
+
+```bash
+export EMW_DATABASE_URL=postgresql://emw:secret@localhost/emw
+.venv/bin/emw --init-db
+```
+
+`--init-db` applies any pending migrations and creates monthly partitions for
+the next three months; it is safe to run on every deploy.
+
+Optional settings live in a TOML file; see `config.example.toml`.
+
+## Data model
+
+| Table | Holds |
+|---|---|
+| `wiki` | One row per wiki: canonical API URL, status (`candidate`, `online`, `unreachable`, `defunct`, `excluded`), schedule and failure count |
+| `wiki_domain` | Every location a wiki answers on: literal domain, *domain key* and *path prefix* |
+| `source_listing` | One row per entry in each source (WikiApiary, Wikimedia, Miraheze, …), with the source's own flags and raw record |
+| `merge_conflict` | Locations that sources tie to more than one wiki; resolved by hand, never auto-merged |
+| `component`, `wiki_component` | Extensions, skins, libraries and SMW, deduplicated, with validity intervals per wiki |
+| `wiki_fact` | Other siteinfo values (MediaWiki, PHP and database versions, language, server, namespaces, …) with validity intervals |
+| `statistics` | Page, edit and user counts; a row only when counts change; partitioned by month |
+| `check_log` | One row per check attempt; partitioned by month |
+
+**Identity:** a wiki is matched across sources by its *location*, the pair
+(domain key, path prefix). See `src/everymediawiki/domains.py`.
+
+- *Domain key:* the host, lowercased, IDNA-encoded (punycode), with one leading
+  `www.` removed. Literal domains, which keep `www.`, are stored too.
+- *Path prefix:* separates wikis that share a host, such as Fandom language
+  wikis (`x.fandom.com/es/`) or farms with a directory per wiki
+  (`example.org/wiki1/w/`). It is `""` for a wiki at the host root. It is derived
+  from a URL by cutting at the first `*.php` segment or `/wiki/<Title>`, then
+  dropping a trailing install directory (`w`, `mw`, `wiki`, `mediawiki`), so
+  `…/w/api.php`, `…/wiki/Main_Page` and the bare host all give `""`.
+  A main-page URL using root short URLs (`x.org/Main_Page`) is misread as a
+  prefix, so readers prefer API URLs where a source has them, and the checker
+  settles the prefix from the wiki's own `scriptpath`.
+
+**Intervals:** a row with `valid_to IS NULL` is current. When a check sees the
+same value, only `last_confirmed` moves. When a value disappears, `valid_to` is
+set; a new or different value opens a new row.
+
+**Partitions:** `statistics` and `check_log` are partitioned by month.
+`emw --init-db` (and later the checker) creates partitions up to three months
+ahead. Rows outside that range go to a `*_default` partition. If the collector
+stops running for more than three months, move those rows out before the next
+partition can be created.
+
+## Exporter interface
+
+```sql
+SELECT wiki_id, changed_at FROM wikis_changed_since('2026-12-01T00:00:00Z');
+```
+
+returns every wiki whose status, domains, components or facts changed after the
+given time, with the time of its latest change. Re-confirming unchanged data
+does not count as a change. An exporter stores the time of its last run and
+passes it here next time.
+
+## Tests
+
+```bash
+.venv/bin/pytest
+```
+
+Tests that need PostgreSQL run only when `EMW_TEST_DATABASE_URL` is set. The role
+needs `CREATEDB`: every test creates and drops its own database, so the
+database named in the URL is never modified.
+
+```bash
+EMW_TEST_DATABASE_URL=postgresql://emw:emw@localhost/emw .venv/bin/pytest
+```
+
+## License
+
+MIT. Derived from the WikiApiary MediaWiki extension's scraper scripts; see
+`NOTICE` and `COPYING`.
