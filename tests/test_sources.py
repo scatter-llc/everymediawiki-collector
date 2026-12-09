@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import pytest
 
-from everymediawiki.http import PoliteClient
+from everymediawiki.http import FetchError, PoliteClient
 from everymediawiki.sources import SOURCES
 from everymediawiki.sync import listing_row, read_capture
 
@@ -218,3 +218,69 @@ def test_every_source_has_fixtures(name):
     assert list((FIXTURES / name).glob("page-*.json")), f"no fixtures for {name}"
     for path in (FIXTURES / name).glob("page-*.json"):
         assert json.loads(path.read_text())["source"] == name
+
+
+# --- wiki.gg and Wikidata ------------------------------------------------------
+
+
+def test_wikigg_directory_pages():
+    got = listings("wikigg")
+    assert set(got) == {"weirdalyankovic", "coronationday", "gnorp", "adaca", "aivi", "allwillfall"}
+    w = got["weirdalyankovic"]
+    assert (w.site_name, w.site_url) == ('"Weird Al" Yankovic Wiki', "https://weirdalyankovic.wiki.gg")
+    assert located(w) == ("weirdalyankovic.wiki.gg", "weirdalyankovic.wiki.gg", "")
+
+
+def wikigg_page(n, keys, last=False):
+    cards = "".join(
+        f'<div id="c__{k}" class="w" title="{k.title()} Wiki"><a data-testid="linkElement" '
+        f'href="https://{k}.wiki.gg" target="_self">' for k in keys)
+    chrome = '<a href="https://www.wiki.gg">wiki.gg</a><div title="Support"><a href="https://support.wiki.gg">'
+    pager = "" if last else f'<a href="https://www.wiki.gg/wikis?comp-abc123_page={n + 1}">next</a>'
+    return f"<html>{chrome}{cards}{pager}</html>"
+
+
+def test_wikigg_fetch_follows_the_pager_and_resumes():
+    pages = {"1": wikigg_page(1, ["a", "b"]), "2": wikigg_page(2, ["c"]), "3": wikigg_page(3, ["d"], last=True)}
+    requests = []
+
+    def handler(request):
+        n = request.url.params.get("comp-abc123_page", "1")
+        requests.append(n)
+        return httpx.Response(200, text=pages[n], headers={"content-type": "text/html"})
+
+    client = PoliteClient("TestBot/1", min_interval=0, transport=httpx.MockTransport(handler))
+    got = list(SOURCES["wikigg"].fetch(client))
+    assert requests == ["1", "2", "3"]
+    assert [[w["url"] for w in p.body["wikis"]] for p in got] == [
+        ["https://a.wiki.gg", "https://b.wiki.gg"], ["https://c.wiki.gg"], ["https://d.wiki.gg"]]
+    assert got[0].next_cursor == {"page": 2, "param": "comp-abc123_page"} and got[-1].next_cursor is None
+
+    requests.clear()
+    list(SOURCES["wikigg"].fetch(client, got[0].next_cursor))
+    assert requests == ["2", "3"]
+
+
+def test_wikigg_fetch_fails_loudly_when_the_layout_changes():
+    client = PoliteClient("TestBot/1", min_interval=0, transport=httpx.MockTransport(
+        lambda r: httpx.Response(200, text="<html>redesigned</html>")))
+    with pytest.raises(FetchError, match="layout"):
+        list(SOURCES["wikigg"].fetch(client))
+
+
+def test_wikidata_items_running_mediawiki():
+    got = listings("wikidata")
+    assert set(got) == {"Q52", "Q10000008", "Q101550220", "Q105959356", "Q107339096", "Q114890796"}
+    two = got["Q105959356"]
+    assert two.site_name == "Kinowiki" and len(two.extra_urls) == 1
+    assert got["Q107339096"].status == ("dissolved",) and got["Q52"].status == ()
+    assert got["Q114890796"].site_url is None and located(got["Q114890796"]) == (None, None, None)
+    assert located(got["Q101550220"])[0] == "gamicus.fandom.com"
+
+
+def test_wikidata_fetch_sends_query():
+    client, requests = serve_fixtures("wikidata")
+    (page,) = SOURCES["wikidata"].fetch(client)
+    assert "wdt:P408 wd:Q83" in requests[0]["query"] and "wdt:P856" in requests[0]["query"]
+    assert page.next_cursor is None
+

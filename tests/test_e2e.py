@@ -24,6 +24,8 @@ from everymediawiki.fetcher import WikiFetcher
 pytestmark = pytest.mark.postgres
 
 FIXTURES = Path(__file__).parent / "fixtures"
+# The sources this scenario was written for; newer sources have their own tests.
+E2E_SOURCES = ("wikiapiary", "wikimedia", "miraheze", "wikibase-world", "wikibase-cloud")
 
 
 class SimulatedWeb:
@@ -136,7 +138,7 @@ def test_collector_lifecycle(engine, emw, web):
     t0 = db_now(engine)
 
     # Week 1: load every directory, merge, check everything.
-    out = emw("sources", "sync", "--from-dir", str(FIXTURES))
+    out = emw("sources", "sync", "--from-dir", str(FIXTURES), *E2E_SOURCES)
     assert "31 new wiki(s)" in out and "1 newly excluded" in out
     out = emw("check")
     assert "check: 30 wiki(s)" in out
@@ -171,7 +173,7 @@ def test_collector_lifecycle(engine, emw, web):
     # exporter sees nothing, and no new statistics rows are written.
     t1 = db_now(engine)
     stats_before = sql(engine, "SELECT count(*) FROM statistics")[0][0]
-    out = emw("sources", "sync", "--from-dir", str(FIXTURES))
+    out = emw("sources", "sync", "--from-dir", str(FIXTURES), *E2E_SOURCES)
     assert "0 new wiki(s)" in out and "0 renamed" in out and "0 new conflict(s)" in out
     a_week_passes(engine)
     emw("check")

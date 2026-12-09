@@ -1,0 +1,112 @@
+{
+ "source": "wikidata",
+ "fetched_at": "2026-12-09T05:51:16.231708+00:00",
+ "cursor": null,
+ "next_cursor": null,
+ "body": {
+  "head": {
+   "vars": [
+    "item",
+    "name",
+    "urls",
+    "end"
+   ]
+  },
+  "results": {
+   "bindings": [
+    {
+     "item": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q52"
+     },
+     "name": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Wikipedia"
+     },
+     "urls": {
+      "type": "literal",
+      "value": "https://wikipedia.org/"
+     }
+    },
+    {
+     "item": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q10000008"
+     },
+     "name": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Historika Wiki"
+     },
+     "urls": {
+      "type": "literal",
+      "value": "https://historika.miraheze.org/wiki/Hlavní_strana"
+     }
+    },
+    {
+     "item": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q101550220"
+     },
+     "name": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Codex Gamicus"
+     },
+     "urls": {
+      "type": "literal",
+      "value": "https://gamicus.gamepedia.com/Codex_Gamicus https://gamicus.fandom.com/wiki/Codex_Gamicus"
+     }
+    },
+    {
+     "item": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q105959356"
+     },
+     "name": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Kinowiki"
+     },
+     "urls": {
+      "type": "literal",
+      "value": "http://filmtheater.square7.ch/wiki/index.php?title=Hauptseite http://allekinos.pytalhost.com/kinowiki/index.php?title=Hauptseite"
+     }
+    },
+    {
+     "item": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q107339096"
+     },
+     "name": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "LANDpedia"
+     },
+     "urls": {
+      "type": "literal",
+      "value": "http://wiki.pokeland.net/"
+     },
+     "end": {
+      "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+      "type": "literal",
+      "value": "2013-02-01T00:00:00Z"
+     }
+    },
+    {
+     "item": {
+      "type": "uri",
+      "value": "http://www.wikidata.org/entity/Q114890796"
+     },
+     "name": {
+      "xml:lang": "en",
+      "type": "literal",
+      "value": "Awesome Games Wiki"
+     }
+    }
+   ]
+  }
+ },
+ "note": "REAL: query.wikidata.org, 2026-12-08, trimmed to 6 of 369 items (two URLs, dissolved, no website, a portal)."
+}

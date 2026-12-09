@@ -141,3 +141,12 @@ def test_client_errors_and_bad_json_are_not_retried():
 )
 def test_parse_retry_after(value, expected):
     assert parse_retry_after(value, now=datetime(2026, 12, 8, tzinfo=UTC)) == expected
+
+
+def test_get_text_shares_pacing_and_retries():
+    responses = [httpx.Response(503), httpx.Response(200, text="<html>ok</html>")]
+    t = FakeTime()
+    client = make_client(lambda r: responses.pop(0), t, min_interval=0.0)
+    assert client.get_text("https://a.example/page") == "<html>ok</html>"
+    assert len(t.sleeps) == 1
+
