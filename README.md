@@ -31,7 +31,16 @@ export EMW_DATABASE_URL=postgresql://emw:secret@localhost/emw
 `--init-db` applies any pending migrations and creates monthly partitions for
 the next three months; it is safe to run on every deploy.
 
-Optional settings live in a TOML file; see `config.example.toml`.
+Optional settings live in a TOML file; see `config.example.toml`. Set your
+address so wiki admins can reach you, in `contact_email` there or in the
+environment:
+
+```bash
+export EMW_CONTACT_EMAIL=you@example.org
+```
+
+For local work, keep these exports in a git-ignored `.env` and run
+`set -a; source .env; set +a` before `emw`: nothing loads it automatically.
 
 ## Sources
 
@@ -56,9 +65,10 @@ emw sources merge                       # merge loaded listings into wikis
 ```
 
 Requests to a source host are at least `source_request_interval` seconds apart
-(1 s by default) and send `EveryMediaWikiBot/<version> (+<contact_url>)` as
-User-Agent. 429 and 5xx answers, timeouts and MediaWiki `ratelimited`/`maxlag`
-errors are retried with exponential backoff, honouring `Retry-After`.
+(1 s by default) and send `EveryMediaWikiBot/<version> (+<contact_url>; <contact_email>)`
+as User-Agent (without `; <contact_email>` when none is set). 429 and 5xx
+answers, timeouts and MediaWiki `ratelimited`/`maxlag` errors are retried with
+exponential backoff, honouring `Retry-After`.
 
 Each sync is recorded in `source_sync`. Progress is committed page by page, so a
 sync that fails or is interrupted resumes where it stopped (`--restart` to start

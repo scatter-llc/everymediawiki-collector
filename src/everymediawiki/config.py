@@ -1,4 +1,5 @@
-"""Settings: an optional TOML file, overridden by environment variables.
+"""Settings: an optional TOML file, overridden by environment variables
+(``EMW_DATABASE_URL``, ``EMW_CONTACT_EMAIL``).
 
 Secrets (the database URL carries a password) belong in the environment, not
 in the config file. See ``config.example.toml``.
@@ -17,6 +18,9 @@ DEFAULT_CONTACT_URL = "https://librarybase.org/wiki/Project:Analytics/EveryMedia
 
 ENV_DATABASE_URL = "EMW_DATABASE_URL"
 ENV_CONFIG = "EMW_CONFIG"
+ENV_CONTACT_EMAIL = "EMW_CONTACT_EMAIL"
+
+_EMAIL_FORBIDDEN = set("()<>;,\"\\") | {" ", "\t", "\r", "\n"}
 
 
 class ConfigError(RuntimeError):
@@ -27,6 +31,8 @@ class ConfigError(RuntimeError):
 class Settings:
     database_url: str | None = None
     contact_url: str = DEFAULT_CONTACT_URL
+    contact_email: str | None = None
+    """Operator's address, added to the User-Agent so wiki admins can reach whoever runs this copy."""
     log_level: str = "INFO"
     defunct_after_failures: int = 3
     source_request_interval: float = 1.0
@@ -60,9 +66,25 @@ class Settings:
     check_log_retention_months: int = 13
     """``emw maintain`` drops ``check_log`` months older than this. ``statistics`` is never pruned."""
 
+    def __post_init__(self) -> None:
+        email = self.contact_email
+        if email is not None and (
+            email.count("@") != 1 or email.startswith("@") or email.endswith("@")
+            or any(c in _EMAIL_FORBIDDEN for c in email)
+        ):
+            raise ConfigError(f"contact_email is not a plain email address: {email!r}")
+
     @property
     def user_agent(self) -> str:
-        return f"EveryMediaWikiBot/{__version__} (+{self.contact_url})"
+        """``EveryMediaWikiBot/<version> (+<contact_url>[; <contact_email>])``.
+
+        >>> Settings(contact_url="https://x.example", contact_email="op@x.example").user_agent.split(" ", 1)[1]
+        '(+https://x.example; op@x.example)'
+        """
+        contact = f"+{self.contact_url}"
+        if self.contact_email:
+            contact += f"; {self.contact_email}"
+        return f"EveryMediaWikiBot/{__version__} ({contact})"
 
     def require_database_url(self) -> str:
         if not self.database_url:
@@ -100,4 +122,6 @@ def load_settings(path: str | os.PathLike[str] | None = None) -> Settings:
 
     if url := os.environ.get(ENV_DATABASE_URL):
         values["database_url"] = url
+    if email := os.environ.get(ENV_CONTACT_EMAIL, "").strip():
+        values["contact_email"] = email
     return Settings(**values)  # type: ignore[arg-type]
