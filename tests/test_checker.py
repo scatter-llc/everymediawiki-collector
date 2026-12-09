@@ -11,7 +11,7 @@ import httpx
 import pytest
 from sqlalchemy import func, select, text
 
-from everymediawiki import schema
+from everymediawiki import db, schema
 from everymediawiki.checker import claim, run_checks
 from everymediawiki.config import Settings
 from everymediawiki.fetcher import WikiFetcher
@@ -375,6 +375,25 @@ def test_run_claims_in_batches_until_done(engine):
     assert s.outcomes == {"ok": 25}
     assert count(engine, W, status="online") == 25
     assert check(engine, web, replace(SETTINGS, check_pending=4)).checked == 0  # nothing due now
+
+
+def test_recording_needs_one_connection_at_a_time(engine, pg_url):
+    # New components used to be created on a second connection while the result's
+    # transaction held the first: with more saving threads than pool slots, they all
+    # waited on each other. A one-connection pool hangs on the first such save.
+    web = Web()
+    listings = []
+    for i in range(6):
+        web.api(f"https://p{i}.example/w/api.php",
+                siteinfo(server=f"//p{i}.example", extensions=((f"Only{i}", "1.0"),)))
+        listings.append(Listing("wikiapiary", f"p{i}", api_url=f"https://p{i}.example/w/api.php"))
+    add_wiki(engine, *listings)
+    tiny = db.make_engine(pg_url, pool_size=1, max_overflow=0, pool_timeout=5)
+    try:
+        assert check(tiny, web).outcomes == {"ok": 6}
+    finally:
+        tiny.dispose()
+    assert count(engine, W, status="online") == 6
 
 
 def test_limit(engine):

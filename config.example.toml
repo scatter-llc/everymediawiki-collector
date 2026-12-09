@@ -5,9 +5,12 @@
 # Set it in the environment instead:
 #   EMW_DATABASE_URL=postgresql://emw:secret@db.example/emw
 
-# Sent in the User-Agent of every request to a monitored wiki:
-#   EveryMediaWikiBot/<version> (+<contact_url>)
+# Sent in the User-Agent of every request to a source or a monitored wiki:
+#   EveryMediaWikiBot/<version> (+<contact_url>; <contact_email>)
+# Set contact_email to an address you read, so wiki admins can reach whoever
+# runs this copy. EMW_CONTACT_EMAIL in the environment overrides it.
 contact_url = "https://librarybase.org/wiki/Project:Analytics/EveryMediaWiki"
+# contact_email = "you@example.org"
 
 log_level = "INFO"
 
