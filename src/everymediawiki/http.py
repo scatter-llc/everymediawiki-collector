@@ -98,10 +98,16 @@ class PoliteClient:
         self._last_request[host] = self._clock()
 
     def _backoff(self, attempt: int, retry_after: float | None) -> float:
+        """The wait before retry ``attempt + 1``: exponential, and never less than ``Retry-After``.
+
+        A short ``Retry-After`` is a floor, not the whole wait: a host that keeps
+        answering 429 with ``Retry-After: 1`` would otherwise be retried every
+        second until the client gives up.
+        """
+        delay = self.backoff_base * (2**attempt) * random.uniform(0.8, 1.2)
         if retry_after is not None:
-            return min(self.max_backoff, max(retry_after, self.min_interval))
-        delay = self.backoff_base * (2**attempt)
-        return min(self.max_backoff, delay * random.uniform(0.8, 1.2))
+            delay = max(delay, retry_after)
+        return min(self.max_backoff, max(delay, self.min_interval))
 
     def get_json(
         self,

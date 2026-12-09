@@ -56,6 +56,17 @@ def test_honours_retry_after_on_429():
     assert 7 in t.sleeps
 
 
+def test_short_retry_after_still_backs_off():
+    # WikiApiary answers bursts of 429 with a short Retry-After; retrying every second just burns the retries.
+    t = FakeTime()
+    client = make_client(lambda r: httpx.Response(429, headers={"Retry-After": "1"}), t,
+                         max_retries=4, backoff_base=2.0, min_interval=1.0)
+    with pytest.raises(FetchError):
+        client.get_json("https://a.example/api")
+    waits = [s for s in t.sleeps if s > 1.0]
+    assert [round(s / b, 1) for s, b in zip(waits, (2, 4, 8, 16))] == [pytest.approx(1, abs=0.21)] * 4
+
+
 def test_backs_off_exponentially_on_5xx_then_gives_up():
     calls = []
 
