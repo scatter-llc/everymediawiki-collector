@@ -277,7 +277,9 @@ passes it here next time.
 
 Tests that need PostgreSQL run only when `EMW_TEST_DATABASE_URL` is set. The role
 needs `CREATEDB`: every test creates and drops its own database, so the
-database named in the URL is never modified.
+database named in the URL is never modified. It also needs `pg_signal_backend`
+(`GRANT pg_signal_backend TO emw`): dropping a test database stops any
+autovacuum worker still on it, and without that role the drop fails at random.
 
 ```bash
 EMW_TEST_DATABASE_URL=postgresql://emw:emw@localhost/emw .venv/bin/pytest
