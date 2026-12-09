@@ -143,11 +143,12 @@ def test_one_sync_per_source_at_a_time(engine):
         other.execute(text("SELECT pg_advisory_unlock_all()"))
 
 
-def test_capture_round_trip(engine, tmp_path):
+def test_capture_round_trip(engine, tmp_path, monkeypatch):
+    monkeypatch.setattr(SOURCES["miraheze"], "limit", 3)  # the fixture pages hold 3 and 2 wikis
     client, _ = flaky_client("miraheze", fail_on=None)
     assert capture(SOURCES["miraheze"], client, tmp_path, max_pages=None) == 2
     saved = json.loads((tmp_path / "miraheze" / "page-0002.json").read_text())
-    assert saved["cursor"] == {"wdoffset": 3, "continue": "-||"} and saved["next_cursor"] is None
+    assert saved["cursor"] == {"wdoffset": 3} and saved["next_cursor"] is None
     assert sync_source(engine, SOURCES["miraheze"], from_dir=tmp_path).listings == 5
 
 
