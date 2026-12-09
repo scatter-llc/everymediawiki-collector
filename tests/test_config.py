@@ -46,3 +46,42 @@ def test_rejects_malformed_email(bad, monkeypatch):
     monkeypatch.setenv("EMW_CONTACT_EMAIL", bad)
     with pytest.raises(ConfigError):
         load_settings()
+
+
+def test_source_intervals_default_slows_only_wikiapiary():
+    s = Settings()
+    assert s.source_interval("wikiapiary") == 10.0
+    assert s.source_interval("miraheze") == s.source_request_interval == 1.0
+
+
+def test_source_intervals_from_config_merge_over_defaults(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text("source_request_interval = 2.0\n\n[source_request_intervals]\nmiraheze = 5\n")
+    s = load_settings(path)
+    assert s.source_interval("miraheze") == 5.0
+    assert s.source_interval("wikiapiary") == 10.0  # built-in default kept
+    assert s.source_interval("wikimedia") == 2.0
+
+    path.write_text("[source_request_intervals]\nwikiapiary = 30.0\n")
+    assert load_settings(path).source_interval("wikiapiary") == 30.0
+
+
+@pytest.mark.parametrize("table, match", [
+    ("[source_request_intervals]\nnosuchsource = 3\n", "Unknown source"),
+    ("[source_request_intervals]\nwikiapiary = -1\n", "seconds >= 0"),
+    ("[source_request_intervals]\nwikiapiary = \"slow\"\n", "seconds >= 0"),
+    ("source_request_intervals = 5\n", "must be a table"),
+])
+def test_source_intervals_rejects_bad_config(tmp_path, table, match):
+    path = tmp_path / "config.toml"
+    path.write_text(table)
+    with pytest.raises(ConfigError, match=match):
+        load_settings(path)
+
+
+def test_each_source_gets_a_client_at_its_own_pace():
+    from everymediawiki.cli import _client
+
+    s = Settings(source_request_intervals={"wikiapiary": 30.0})
+    with _client(s, "wikiapiary") as slow, _client(s, "miraheze") as fast:
+        assert (slow.min_interval, fast.min_interval) == (30.0, 1.0)

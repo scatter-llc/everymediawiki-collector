@@ -9,12 +9,18 @@ from __future__ import annotations
 
 import os
 import tomllib
+from collections.abc import Mapping
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
 from . import __version__
 
 DEFAULT_CONTACT_URL = "https://librarybase.org/wiki/Project:Analytics/EveryMediaWiki"
+
+DEFAULT_SOURCE_INTERVALS: Mapping[str, float] = {"wikiapiary": 10.0}
+"""Sources slower than ``source_request_interval`` unless the config says otherwise.
+WikiApiary answers 429 to most requests at 1 s; at 10 s pages still need a retry
+now and then, but every one gets through."""
 
 ENV_DATABASE_URL = "EMW_DATABASE_URL"
 ENV_CONFIG = "EMW_CONFIG"
@@ -36,7 +42,9 @@ class Settings:
     log_level: str = "INFO"
     defunct_after_failures: int = 3
     source_request_interval: float = 1.0
-    """Minimum seconds between requests to one source host (WikiApiary's firewall wants ~1 s)."""
+    """Minimum seconds between requests to one source host, unless source_request_intervals says otherwise."""
+    source_request_intervals: Mapping[str, float] = field(default_factory=lambda: dict(DEFAULT_SOURCE_INTERVALS))
+    """Per-source minimum seconds between requests, by source name. Merged over DEFAULT_SOURCE_INTERVALS."""
     http_timeout: float = 30.0
     exclude_sources: tuple[str, ...] = field(default=("fandom",))
     """Sources whose wikis are recorded but never checked (open decision 2)."""
@@ -67,12 +75,24 @@ class Settings:
     """``emw maintain`` drops ``check_log`` months older than this. ``statistics`` is never pruned."""
 
     def __post_init__(self) -> None:
+        for name, seconds in self.source_request_intervals.items():
+            if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or seconds < 0:
+                raise ConfigError(f"source_request_intervals.{name} must be a number of seconds >= 0, got {seconds!r}")
         email = self.contact_email
         if email is not None and (
             email.count("@") != 1 or email.startswith("@") or email.endswith("@")
             or any(c in _EMAIL_FORBIDDEN for c in email)
         ):
             raise ConfigError(f"contact_email is not a plain email address: {email!r}")
+
+    def source_interval(self, source: str) -> float:
+        """Minimum seconds between requests for ``source``.
+
+        >>> s = Settings(source_request_interval=2.0, source_request_intervals={"slow": 30})
+        >>> s.source_interval("slow"), s.source_interval("other")
+        (30.0, 2.0)
+        """
+        return float(self.source_request_intervals.get(source, self.source_request_interval))
 
     @property
     def user_agent(self) -> str:
@@ -119,6 +139,19 @@ def load_settings(path: str | os.PathLike[str] | None = None) -> Settings:
         for key in ("exclude_sources", "exclude_domains", "stable_sources", "retry_delays_days"):
             if key in values:
                 values[key] = tuple(values[key])  # type: ignore[arg-type]
+        if "source_request_intervals" in values:
+            given = values["source_request_intervals"]
+            if not isinstance(given, dict):
+                raise ConfigError(f"source_request_intervals in {path} must be a table, e.g. [source_request_intervals]")
+            from .sources import SOURCES  # here, not at the top: sources pull in their parsers
+
+            unknown = set(given) - set(SOURCES)
+            if unknown:
+                raise ConfigError(
+                    f"Unknown source(s) in source_request_intervals in {path}: {', '.join(sorted(unknown))}; "
+                    f"choose from {', '.join(SOURCES)}"
+                )
+            values["source_request_intervals"] = {**DEFAULT_SOURCE_INTERVALS, **given}
 
     if url := os.environ.get(ENV_DATABASE_URL):
         values["database_url"] = url

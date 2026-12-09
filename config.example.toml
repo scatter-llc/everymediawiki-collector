@@ -20,6 +20,7 @@ defunct_after_failures = 3
 # Minimum seconds between requests to one source host, and the request timeout.
 source_request_interval = 1.0
 http_timeout = 30.0
+# Slower paces for particular sources: see [source_request_intervals] at the end.
 
 # Wikis from these sources, or on these domains and their subdomains, are
 # recorded with status "excluded" and never checked. Fandom is excluded until
@@ -41,3 +42,10 @@ defunct_recheck_days = 90.0   # defunct wikis are still rechecked, rarely
 
 # --- emw maintain ---
 check_log_retention_months = 13   # older check_log months are dropped; statistics are kept
+
+# Slower paces for particular sources, by name (see `emw sources list`). Built in:
+# wikiapiary = 10.0, since WikiApiary refuses most requests at 1 s. Entries here
+# override that; sources not listed use source_request_interval. A TOML table
+# runs to the end of the file, so keep this last.
+# [source_request_intervals]
+# wikiapiary = 30.0
