@@ -56,6 +56,7 @@ refreshed on every sync (`first_seen` is kept, `last_seen` moves).
 | `wikibase-cloud` | wikibase.cloud hosted Wikibases | its public `/api/wiki` |
 | `wikigg` | All wikis on wiki.gg | its public directory pages at `www.wiki.gg/wikis` (HTML; the farm's API has no wiki list) |
 | `wikidata` | Wikidata items whose software is MediaWiki, with their official websites; dissolved ones flagged | SPARQL |
+| `weirdgloop` | Weird Gloop's wikis, each language edition separately | Meta Weird Gloop's interwiki map, plus the links on weirdgloop.org |
 
 ```bash
 emw sources list                        # the readers and their endpoints
