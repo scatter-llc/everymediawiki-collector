@@ -1,0 +1,29 @@
+{
+ "source": "wikigg",
+ "fetched_at": "2026-12-09T05:51:15.652403+00:00",
+ "cursor": {
+  "page": 2,
+  "param": "comp-m12w333e2_page"
+ },
+ "next_cursor": null,
+ "body": {
+  "page": 2,
+  "param": "comp-m12w333e2_page",
+  "wikis": [
+   {
+    "url": "https://adaca.wiki.gg",
+    "name": "ADACA Wiki"
+   },
+   {
+    "url": "https://aivi.wiki.gg",
+    "name": "AI.VI Wiki"
+   },
+   {
+    "url": "https://allwillfall.wiki.gg",
+    "name": "ALL WILL FALL Wiki"
+   }
+  ],
+  "has_next": false
+ },
+ "note": "REAL: www.wiki.gg/wikis, 2026-12-08, reduced by WikiGG.fetch and trimmed to 3 wikis a page; marked as the last page"
+}

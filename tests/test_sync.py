@@ -36,9 +36,10 @@ def test_sync_all_fixtures(engine):
     results = {name: sync_source(engine, s, from_dir=FIXTURES) for name, s in SOURCES.items()}
     assert {n: r.status for n, r in results.items()} == dict.fromkeys(SOURCES, "done")
     assert counts(engine) == {"wikimedia": 16, "wikiapiary": 6, "miraheze": 5,
-                              "wikibase-world": 3, "wikibase-cloud": 3}
+                              "wikibase-world": 3, "wikibase-cloud": 3, "wikigg": 6, "wikidata": 6}
     assert results["wikiapiary"].unlocated == 1
     assert results["wikibase-world"].unlocated == 1  # Q13 has no URL
+    assert results["wikidata"].unlocated == 1  # Q114890796 has no official website
 
     with engine.connect() as conn:
         es = conn.execute(select(L).where(L.c.source == "wikiapiary", L.c.source_id == "1002")).one()

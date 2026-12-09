@@ -54,6 +54,8 @@ refreshed on every sync (`first_seen` is kept, `last_seen` moves).
 | `miraheze` | All Miraheze wikis, any state (flagged) | `list=wikidiscover` on Miraheze Meta |
 | `wikibase-world` | Wikibase sites registered on Wikibase World | SPARQL |
 | `wikibase-cloud` | wikibase.cloud hosted Wikibases | its public `/api/wiki` |
+| `wikigg` | All wikis on wiki.gg | its public directory pages at `www.wiki.gg/wikis` (HTML; the farm's API has no wiki list) |
+| `wikidata` | Wikidata items whose software is MediaWiki, with their official websites; dissolved ones flagged | SPARQL |
 
 ```bash
 emw sources list                        # the readers and their endpoints

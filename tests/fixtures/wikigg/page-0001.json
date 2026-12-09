@@ -1,0 +1,29 @@
+{
+ "source": "wikigg",
+ "fetched_at": "2026-12-09T05:51:15.303717+00:00",
+ "cursor": null,
+ "next_cursor": {
+  "page": 2,
+  "param": "comp-m12w333e2_page"
+ },
+ "body": {
+  "page": 1,
+  "param": "comp-m12w333e2_page",
+  "wikis": [
+   {
+    "url": "https://weirdalyankovic.wiki.gg",
+    "name": "\"Weird Al\" Yankovic Wiki"
+   },
+   {
+    "url": "https://coronationday.wiki.gg",
+    "name": "'the Wiki"
+   },
+   {
+    "url": "https://gnorp.wiki.gg",
+    "name": "(the) Gnorp Apologue Wiki"
+   }
+  ],
+  "has_next": true
+ },
+ "note": "REAL: www.wiki.gg/wikis, 2026-12-08, reduced by WikiGG.fetch and trimmed to 3 wikis a page"
+}
