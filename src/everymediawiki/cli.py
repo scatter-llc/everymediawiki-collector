@@ -92,10 +92,11 @@ def _selected(parser: argparse.ArgumentParser, names: list[str]) -> list:
     return [SOURCES[n] for n in (names or SOURCES)]
 
 
-def _client(settings: Settings) -> PoliteClient:
+def _client(settings: Settings, source: str) -> PoliteClient:
+    """A client paced for ``source``: each source gets its own, so a slow one doesn't slow the rest."""
     return PoliteClient(
         settings.user_agent,
-        min_interval=settings.source_request_interval,
+        min_interval=settings.source_interval(source),
         timeout=settings.http_timeout,
     )
 
@@ -125,8 +126,8 @@ def cmd_sources_list() -> int:
 
 def cmd_sources_capture(parser, args, settings: Settings) -> int:
     failed = 0
-    with _client(settings) as client:
-        for source in _selected(parser, args.names):
+    for source in _selected(parser, args.names):
+        with _client(settings, source.name) as client:
             try:
                 n = capture(source, client, args.out, args.max_pages or None)
                 print(f"{source.name}: saved {n} page(s) to {args.out / source.name}")
@@ -241,24 +242,24 @@ def cmd_sources_sync(parser, args, settings: Settings) -> int:
     if not _schema_ready(engine):
         return 2
     failed = 0
-    client = None if args.from_dir else _client(settings)
-    try:
-        for source in selected:
+    for source in selected:
+        client = None if args.from_dir else _client(settings, source.name)
+        try:
             result = sync_source(
                 engine, source, client=client, from_dir=args.from_dir,
                 max_pages=args.max_pages, restart=args.restart,
             )
-            line = (f"{source.name}: {result.status}, {result.pages} page(s), "
-                    f"{result.listings} listing(s), {result.unlocated} without a usable domain")
-            if result.resumed:
-                line += " (resumed)"
-            if result.error:
-                failed += 1
-                line += f"\n  error: {result.error}"
-            print(line, file=sys.stderr if result.error else sys.stdout)
-    finally:
-        if client is not None:
-            client.close()
+        finally:
+            if client is not None:
+                client.close()
+        line = (f"{source.name}: {result.status}, {result.pages} page(s), "
+                f"{result.listings} listing(s), {result.unlocated} without a usable domain")
+        if result.resumed:
+            line += " (resumed)"
+        if result.error:
+            failed += 1
+            line += f"\n  error: {result.error}"
+        print(line, file=sys.stderr if result.error else sys.stdout)
     if not args.no_merge:
         _print_merge(merge(engine, settings))
     return 1 if failed else 0

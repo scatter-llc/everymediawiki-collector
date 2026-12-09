@@ -65,8 +65,11 @@ emw sources merge                       # merge loaded listings into wikis
 ```
 
 Requests to a source host are at least `source_request_interval` seconds apart
-(1 s by default) and send `EveryMediaWikiBot/<version> (+<contact_url>; <contact_email>)`
-as User-Agent (without `; <contact_email>` when none is set). 429 and 5xx
+(1 s by default). WikiApiary refuses most requests at that pace, so it gets
+10 s unless a `[source_request_intervals]` table in the config file sets
+another; the table can slow any source (see `config.example.toml`). Requests
+send `EveryMediaWikiBot/<version> (+<contact_url>; <contact_email>)` as
+User-Agent (without `; <contact_email>` when none is set). 429 and 5xx
 answers, timeouts and MediaWiki `ratelimited`/`maxlag` errors are retried with
 exponential backoff, honouring `Retry-After`.
 
