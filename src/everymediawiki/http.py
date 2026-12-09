@@ -115,6 +115,27 @@ class PoliteClient:
         params: Mapping[str, Any] | None = None,
         headers: Mapping[str, str] | None = None,
     ) -> Any:
+        """GET a JSON body, retrying MediaWiki ``ratelimited``/``maxlag`` errors too."""
+        return self._get(url, params, headers, _decode_json)
+
+    def get_text(
+        self,
+        url: str,
+        params: Mapping[str, Any] | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> str:
+        """GET a text body such as an HTML page, with the same pacing and retries."""
+        return self._get(url, params, headers, lambda response: (response.text, None))
+
+    def _get(
+        self,
+        url: str,
+        params: Mapping[str, Any] | None,
+        headers: Mapping[str, str] | None,
+        decode: Callable[[httpx.Response], tuple[Any, str | None]],
+    ) -> Any:
+        """GET ``url`` with throttling and retries. ``decode`` returns (value, None), or
+        (None, reason) for a body that asks to be retried; it raises FetchError to give up."""
         host = urlsplit(url).hostname or ""
         last_error = "no attempt made"
         status: int | None = None
@@ -140,19 +161,27 @@ class PoliteClient:
             if status >= 400:
                 raise FetchError(f"HTTP {status} from {response.url}", url=str(response.url), status=status)
 
-            try:
-                body = json.loads(response.content.decode("utf-8-sig"))
-            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-                raise FetchError(f"Invalid JSON from {response.url}: {exc}", url=str(response.url), status=status) from exc
-
-            error = body.get("error") if isinstance(body, dict) else None
-            if isinstance(error, dict):
-                code = str(error.get("code", ""))
-                if code in RETRY_API_ERRORS:
-                    last_error = f"API error {code}"
-                    wait = self._backoff(attempt, parse_retry_after(response.headers.get("Retry-After")))
-                    continue
-                raise FetchError(f"API error {code}: {error.get('info', '')}", url=str(response.url), status=status)
-            return body
+            value, retry_reason = decode(response)
+            if retry_reason is not None:
+                last_error = retry_reason
+                wait = self._backoff(attempt, parse_retry_after(response.headers.get("Retry-After")))
+                continue
+            return value
 
         raise FetchError(f"Giving up on {url} after {self.max_retries + 1} attempts: {last_error}", url=url, status=status)
+
+
+def _decode_json(response: httpx.Response) -> tuple[Any, str | None]:
+    try:
+        body = json.loads(response.content.decode("utf-8-sig"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise FetchError(f"Invalid JSON from {response.url}: {exc}", url=str(response.url),
+                         status=response.status_code) from exc
+    error = body.get("error") if isinstance(body, dict) else None
+    if isinstance(error, dict):
+        code = str(error.get("code", ""))
+        if code in RETRY_API_ERRORS:
+            return None, f"API error {code}"
+        raise FetchError(f"API error {code}: {error.get('info', '')}", url=str(response.url),
+                         status=response.status_code)
+    return body, None
