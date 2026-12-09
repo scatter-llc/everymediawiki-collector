@@ -176,12 +176,20 @@ def test_wikiapiary_fetch_follows_continue_and_resumes():
     assert requests[0]["gcmcontinue"] == "page|4b4c|1003"
 
 
-def test_miraheze_fetch_pages_by_offset():
+def test_miraheze_fetch_pages_by_offset(monkeypatch):
+    # The real API sends no continue block: keep going while pages are full.
+    monkeypatch.setattr(SOURCES["miraheze"], "limit", 3)
     client, requests = serve_fixtures("miraheze")
     pages = list(SOURCES["miraheze"].fetch(client))
     assert len(pages) == 2
     assert requests[0]["list"] == "wikidiscover" and requests[0]["wdstate"] == "all"
+    assert requests[0]["wdlimit"] == "3"
     assert "wdoffset" not in requests[0] and requests[1]["wdoffset"] == "3"
+    assert pages[0].next_cursor == {"wdoffset": 3} and pages[1].next_cursor is None
+
+    client, requests = serve_fixtures("miraheze")
+    list(SOURCES["miraheze"].fetch(client, pages[0].next_cursor))
+    assert requests[0]["wdoffset"] == "3"
 
 
 def test_wikibase_cloud_fetch_pages_until_last():
