@@ -371,6 +371,10 @@ def record_result(
 ) -> Recorded:
     """Write one result in its own transaction. Runs in a worker thread."""
     now = result.checked_at
+    # Resolve component ids first: ComponentIds commits on its own connection, and
+    # asking for one while holding ours lets enough threads exhaust the pool and wait
+    # on each other forever. A component created here for a lost lease is harmless.
+    component_ids = [components.get(c.key) for c in result.info.components] if result.outcome == "ok" else []
     with engine.begin() as conn:
         conn.execute(insert(check_log).values(
             wiki_id=task.id, checked_at=now, outcome=result.outcome, http_status=result.http_status,
@@ -414,7 +418,7 @@ def record_result(
             log.warning("Lost the lease on wiki %d; result not recorded", task.id)
             return Recorded(False)
         if result.outcome == "ok":
-            _record_siteinfo(conn, task.id, result, components, now)
+            _record_siteinfo(conn, task.id, result, component_ids, now)
     return Recorded(
         True,
         newly_online=result.outcome == "ok" and task.status != "online",
@@ -422,14 +426,14 @@ def record_result(
     )
 
 
-def _record_siteinfo(conn: Connection, wiki_id: int, result: CheckResult, components: ComponentIds, now: datetime) -> None:
+def _record_siteinfo(conn: Connection, wiki_id: int, result: CheckResult, component_ids: list[int], now: datetime) -> None:
     info = result.info
     assert info is not None
     facts = dict(info.facts)
     if result.smw is not None:
         facts["smw_info"] = result.smw
     apply_facts(conn, wiki_id, facts, now)
-    apply_components(conn, wiki_id, (components.get(c.key) for c in info.components), now)
+    apply_components(conn, wiki_id, component_ids, now)
 
     if info.statistics:
         last = conn.execute(
