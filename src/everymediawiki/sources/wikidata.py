@@ -2,6 +2,15 @@
 
 Each item's official websites (P856) are its URLs; an item with none is kept,
 unlocated. An item with a dissolution date (P576) is flagged ``dissolved``.
+
+Usually an item's websites are addresses of one wiki (``absurdopedia.net`` and
+``absurdopedia.wiki``). But an item for a farm or a multilingual project lists
+one site per wiki, on sibling subdomains (``fi.shoutwiki.com``,
+``fr.shoutwiki.com``, ``www.shoutwiki.com``). So when any two of an item's hosts
+are siblings or one is a subdomain of the other, each host becomes its own
+listing: the first keeps the item's id, the others get ``<id>#<host>``. Hosts
+under a public suffix of two labels (``a.co.uk``, ``b.co.uk``) are split too,
+which at worst lists one wiki twice; merging two wikis would lose one.
 The query groups multi-valued properties; the parser also merges rows per
 item, so an ungrouped result parses the same way.
 
@@ -16,6 +25,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from .base import Cursor, Listing, Page, Source
+from ..domains import InvalidDomain, normalize
 from ..http import PoliteClient
 
 ENTITY = "http://www.wikidata.org/entity/"
@@ -67,12 +77,48 @@ class Wikidata(Source):
 
         for qid, item in items.items():
             urls = sorted(item["urls"])
-            yield Listing(
-                source=self.name,
-                source_id=qid,
-                site_name=item["name"],
-                site_url=urls[0] if urls else None,
-                extra_urls=tuple(urls[1:]),
-                status=("dissolved",) if item["end"] else (),
-                raw={"urls": urls, "dissolved": item["end"]},
-            )
+            sites = split_sites(urls)
+            for i, (host, site) in enumerate(sites):
+                yield Listing(
+                    source=self.name,
+                    source_id=qid if i == 0 else f"{qid}#{host}",
+                    site_name=item["name"],
+                    site_url=site[0] if site else None,
+                    extra_urls=tuple(site[1:]),
+                    status=("dissolved",) if item["end"] else (),
+                    raw={"urls": urls, "dissolved": item["end"], **({"site": host} if len(sites) > 1 else {})},
+                )
+
+
+def _related(a: str, b: str) -> bool:
+    """Whether two hosts are one a subdomain of the other, or siblings under a parent of 2+ labels."""
+    if a.endswith("." + b) or b.endswith("." + a):
+        return True
+    pa, pb = a.partition(".")[2], b.partition(".")[2]
+    return pa == pb and "." in pa
+
+
+def split_sites(urls: list[str]) -> list[tuple[str | None, list[str]]]:
+    """Group one item's URLs into wikis: ``[(host key, urls)]``, in order of first URL.
+
+    All in one group unless two hosts are related (see the module docstring); then
+    one group per host, URLs whose host cannot be read joining the first.
+
+    >>> [h for h, _ in split_sites(["https://fi.x.org/", "https://www.x.org/"])]
+    ['fi.x.org', 'x.org']
+    >>> split_sites(["https://a.net", "https://a.wiki"])
+    [('a.net', ['https://a.net', 'https://a.wiki'])]
+    """
+    keyed: list[tuple[str | None, str]] = []
+    for url in urls:
+        try:
+            keyed.append((normalize(url).key, url))
+        except InvalidDomain:
+            keyed.append((None, url))
+    hosts = list(dict.fromkeys(k for k, _ in keyed if k))
+    if not any(_related(a, b) for i, a in enumerate(hosts) for b in hosts[i + 1:]):
+        return [(hosts[0] if hosts else None, urls)] if urls else [(None, [])]
+    groups: dict[str, list[str]] = {h: [] for h in hosts}
+    for key, url in keyed:
+        groups[key or hosts[0]].append(url)
+    return list(groups.items())

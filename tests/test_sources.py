@@ -278,6 +278,29 @@ def test_wikidata_items_running_mediawiki():
     assert located(got["Q101550220"])[0] == "gamicus.fandom.com"
 
 
+def test_wikidata_item_with_sibling_subdomains_is_one_wiki_per_site():
+    def binding(urls):
+        return {"results": {"bindings": [{
+            "item": {"value": "http://www.wikidata.org/entity/Q1"}, "name": {"value": "Farm"},
+            "urls": {"value": " ".join(urls)}}]}}
+
+    farm = list(SOURCES["wikidata"].parse(binding([
+        "https://fr.farm.example/", "https://www.farm.example/", "https://fi.farm.example/",
+        "https://fi.farm.example/wiki/Etusivu"])))
+    assert [(x.source_id, x.site_url, x.extra_urls) for x in farm] == [
+        ("Q1", "https://fi.farm.example/", ("https://fi.farm.example/wiki/Etusivu",)),
+        ("Q1#fr.farm.example", "https://fr.farm.example/", ()),
+        ("Q1#farm.example", "https://www.farm.example/", ()),
+    ]
+    assert farm[0].site_name == "Farm" and farm[1].raw["site"] == "fr.farm.example"
+
+    # Unrelated domains, or subdomain-like hosts under different parents, are one wiki's addresses.
+    for urls in (["https://a.net", "https://a.wiki"], ["https://x.a.com", "https://x.b.com"],
+                 ["https://a.example/", "https://a.example/de/wiki/Hauptseite"]):
+        (one,) = SOURCES["wikidata"].parse(binding(urls))
+        assert (one.source_id, one.site_url, one.extra_urls, "site" in one.raw) == ("Q1", urls[0], tuple(urls[1:]), False)
+
+
 def test_wikidata_fetch_sends_query():
     client, requests = serve_fixtures("wikidata")
     (page,) = SOURCES["wikidata"].fetch(client)
