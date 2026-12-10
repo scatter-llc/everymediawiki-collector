@@ -71,7 +71,8 @@ def test_report(engine):
     scenario(engine)
     since = datetime.now(UTC) - timedelta(days=1)
     r = build_report(engine, since)
-    assert r["wikis"]["by_status"] == {"candidate": 0, "online": 1, "unreachable": 0, "defunct": 1, "excluded": 1}
+    assert r["wikis"]["by_status"] == {"candidate": 0, "online": 1, "private": 0, "unreachable": 0, "defunct": 1,
+                                     "excluded": 1}
     src = {s["source"]: s for s in r["sources"]}
     assert (src["wikiapiary"]["listings"], src["wikiapiary"]["unlocated"], src["wikiapiary"]["wikis"]) == (3, 1, 2)
     assert (src["wikiapiary"]["online"], src["wikiapiary"]["defunct"], src["wikiapiary"]["only_here"]) == (1, 1, 1)

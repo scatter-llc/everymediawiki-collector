@@ -12,7 +12,7 @@ from typing import Any
 
 from sqlalchemy import Engine, text
 
-STATUSES = ("candidate", "online", "unreachable", "defunct", "excluded")
+STATUSES = ("candidate", "online", "private", "unreachable", "defunct", "excluded")
 
 
 def parse_since(value: str, now: datetime | None = None) -> datetime:
@@ -55,6 +55,7 @@ def build_report(engine: Engine, since: datetime, *, now: datetime | None = None
                    count(*) FILTER (WHERE l.domain_key IS NOT NULL AND l.wiki_id IS NULL) AS unlinked,
                    count(DISTINCT l.wiki_id)                  AS wikis,
                    count(DISTINCT l.wiki_id) FILTER (WHERE w.status = 'online')  AS online,
+                   count(DISTINCT l.wiki_id) FILTER (WHERE w.status = 'private') AS private,
                    count(DISTINCT l.wiki_id) FILTER (WHERE w.status = 'defunct') AS defunct,
                    max(l.last_seen)                           AS last_seen
             FROM source_listing l LEFT JOIN wiki w ON w.id = l.wiki_id
@@ -182,9 +183,9 @@ def format_report(r: dict[str, Any]) -> str:
     out.append(f"Wikis: {w['total']}  " + ", ".join(f"{s} {n}" for s, n in w["by_status"].items()))
 
     out += ["", "Sources"]
-    out += _table([[s["source"], s["listings"], s["wikis"], s["only_here"], s["online"], s["defunct"],
+    out += _table([[s["source"], s["listings"], s["wikis"], s["only_here"], s["online"], s["private"], s["defunct"],
                     s["unlocated"], s["unlinked"]] for s in r["sources"]],
-                  ["source", "listings", "wikis", "only here", "online", "defunct", "no location", "unlinked"])
+                  ["source", "listings", "wikis", "only here", "online", "private", "defunct", "no location", "unlinked"])
     if r["listed_by"]:
         out.append("  wikis listed by " + ", ".join(
             f"{x['n_sources']} source{'s' if x['n_sources'] != 1 else ''}: {x['wikis']}" for x in r["listed_by"]))
