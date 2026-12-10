@@ -212,8 +212,8 @@ def test_fixtures_merge(engine):
     for source in SOURCES.values():
         sync_source(engine, source, from_dir=FIXTURES)
     r = merge(engine, SETTINGS)
-    assert (r.listings, r.unlocated) == (45, 3)
-    assert r.wikis_created == 42
+    assert (r.listings, r.unlocated) == (53, 3)
+    assert r.wikis_created == 50
     fandom = wiki_row(engine, wiki_of(engine, "wikiapiary", "1002"))
     assert fandom.status == "excluded"
     assert wiki_row(engine, wiki_of(engine, "wikidata", "Q101550220")).status == "excluded"  # on fandom.com
@@ -227,7 +227,7 @@ def test_cli_sync_runs_merge(pg_url, monkeypatch, capsys):
     assert main(["--init-db", "sources", "sync", "--no-merge", "--from-dir", str(FIXTURES)]) == 0
     assert "merge:" not in capsys.readouterr().out
     assert main(["sources", "sync", "wikimedia", "--from-dir", str(FIXTURES)]) == 0
-    assert "merge: 45 listing(s), 3 without a location; 42 new wiki(s)" in capsys.readouterr().out
+    assert "merge: 53 listing(s), 3 without a location; 50 new wiki(s)" in capsys.readouterr().out
     assert main(["sources", "merge"]) == 0
     assert "0 new wiki(s)" in capsys.readouterr().out
 

@@ -1,0 +1,61 @@
+{
+ "source": "weirdgloop",
+ "fetched_at": "2026-12-09T23:41:15.636301+00:00",
+ "note": "REAL: meta.weirdgloop.org interwiki map (7 of 44 prefixes: two for one wiki, a language edition, a path-prefixed wiki, mediawiki.org) and weirdgloop.org homepage links (trimmed), 2026-12-09, combined as the reader does.",
+ "cursor": null,
+ "next_cursor": null,
+ "body": {
+  "interwikimap": [
+   {
+    "prefix": "enmcw",
+    "local": true,
+    "url": "https://minecraft.wiki/w/$1",
+    "protorel": false
+   },
+   {
+    "prefix": "frmcw",
+    "local": true,
+    "url": "https://fr.minecraft.wiki/w/$1",
+    "protorel": false
+   },
+   {
+    "prefix": "lolw",
+    "local": true,
+    "url": "https://wiki.leagueoflegends.com/en-us/$1",
+    "protorel": false
+   },
+   {
+    "prefix": "mcw",
+    "local": true,
+    "url": "https://minecraft.wiki/w/$1",
+    "protorel": false
+   },
+   {
+    "prefix": "mw",
+    "url": "https://mediawiki.org/wiki/$1",
+    "protorel": false
+   },
+   {
+    "prefix": "rsw",
+    "local": true,
+    "url": "https://runescape.wiki/w/$1",
+    "protorel": false
+   },
+   {
+    "prefix": "snw",
+    "local": true,
+    "url": "https://wiki.subnautica.com/sn/$1",
+    "protorel": false
+   }
+  ],
+  "links": [
+   "https://hypixelskyblock.minecraft.wiki/",
+   "https://meta.weirdgloop.org/",
+   "https://meta.weirdgloop.org/w/Licensing",
+   "https://minecraft.wiki/",
+   "https://weirdgloop.org",
+   "https://weirdgloop.org/",
+   "https://wiki.warframe.com/"
+  ]
+ }
+}

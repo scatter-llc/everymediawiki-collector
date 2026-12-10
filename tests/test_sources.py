@@ -284,3 +284,34 @@ def test_wikidata_fetch_sends_query():
     assert "wdt:P408 wd:Q83" in requests[0]["query"] and "wdt:P856" in requests[0]["query"]
     assert page.next_cursor is None
 
+
+# --- Weird Gloop ------------------------------------------------------------
+
+
+def test_weirdgloop_interwiki_map_and_homepage():
+    got = listings("weirdgloop")
+    assert set(got) == {
+        "minecraft.wiki/", "fr.minecraft.wiki/", "runescape.wiki/", "wiki.subnautica.com/sn/",
+        "wiki.leagueoflegends.com/en-us/",                                    # from the interwiki map
+        "hypixelskyblock.minecraft.wiki/", "meta.weirdgloop.org/", "wiki.warframe.com/",  # homepage only
+    }  # mediawiki.org (the "mw" prefix) and weirdgloop.org itself are skipped
+    assert got["minecraft.wiki/"].raw == {"interwiki_prefixes": ["enmcw", "mcw"]}  # kept though the homepage links it too
+    assert got["meta.weirdgloop.org/"].raw == {"from": "homepage"}
+    assert located(got["wiki.subnautica.com/sn/"]) == ("wiki.subnautica.com", "wiki.subnautica.com", "/sn")
+    assert located(got["fr.minecraft.wiki/"]) == ("fr.minecraft.wiki", "fr.minecraft.wiki", "")
+
+
+def test_weirdgloop_fetch_reads_both_lists_into_one_page():
+    def handler(request):
+        if request.url.host == "meta.weirdgloop.org":
+            assert request.url.params["siprop"] == "interwikimap"
+            return httpx.Response(200, json={"query": {"interwikimap": [
+                {"prefix": "gtaw", "url": "https://gta.wiki/w/$1"}]}})
+        return httpx.Response(200, text='<a href="https://gta.wiki/">GTA</a><a href="https://new.example/">New</a>')
+
+    client = PoliteClient("TestBot/1", min_interval=0, transport=httpx.MockTransport(handler))
+    (page,) = SOURCES["weirdgloop"].fetch(client)
+    assert page.next_cursor is None
+    assert {l.source_id: l.raw for l in SOURCES["weirdgloop"].parse(page.body)} == {
+        "gta.wiki/": {"interwiki_prefixes": ["gtaw"]}, "new.example/": {"from": "homepage"}}
+
