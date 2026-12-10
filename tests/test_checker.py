@@ -237,14 +237,14 @@ def test_default_retries_are_weekly(engine):
         make_due(engine, wid)
 
 
-def test_private_wiki_is_unreachable_not_failing(engine):
+def test_private_wiki_is_private_not_failing(engine):
     web = Web()
     web.routes["https://private.example/w/api.php"] = {"error": {"code": "readapidenied", "info": "login"}}
     wid = add_wiki(engine, Listing("miraheze", "privatewiki", site_url="https://private.example",
                                    api_url="https://private.example/w/api.php"))
     s = check(engine, web)
     w = wiki(engine, wid)
-    assert (s.outcomes["private"], w.status, w.status_reason, w.consecutive_failures) == (1, "unreachable", "private", 0)
+    assert (s.outcomes["private"], w.status, w.status_reason, w.consecutive_failures) == (1, "private", "readapidenied", 0)
     assert w.next_check_at - w.last_checked_at > timedelta(days=25)
 
 
@@ -312,6 +312,36 @@ def test_siteinfo_location_adds_domains_but_never_steals(engine):
         conflicts = conn.execute(select(schema.merge_conflict)).all()
     assert domains == {a: ["a.example", "www.a.example"], b: ["b.example"]}
     assert [(c.domain_key, c.wiki_ids, c.sources) for c in conflicts] == [("a.example", sorted([a, b]), ["siteinfo"])]
+
+
+def test_farm_subdomain_redirected_to_the_farm_home_is_defunct(engine):
+    web = Web()
+    hub = siteinfo(server="https://www.farm.example", sitename="Farm Hub")
+    web.api("https://www.farm.example/w/api.php", hub)
+    web.routes["https://closed.farm.example/w/api.php"] = lambda r: httpx.Response(
+        301, headers={"location": f"https://www.farm.example/w/api.php?{r.url.query.decode()}"})
+    home = add_wiki(engine, Listing("wikiapiary", "home", api_url="https://www.farm.example/w/api.php"))
+    closed = add_wiki(engine, Listing("wikiapiary", "closed", api_url="https://closed.farm.example/w/api.php"))
+    s = check(engine, web)
+    w = wiki(engine, closed)
+    assert (w.status, w.api_url, w.status_reason) == (
+        "defunct", None, "redirects to https://www.farm.example/w/api.php")
+    assert w.next_check_at - w.last_checked_at > timedelta(days=80)
+    assert s.outcomes == {"ok": 1, "redirected": 1} and s.newly_defunct == [closed]
+    assert wiki(engine, home).status == "online"
+    assert facts(engine, closed) == {} and count(engine, schema.merge_conflict) == 0
+    assert count(engine, LOG, wiki_id=closed, outcome="redirected") == 1
+
+
+def test_wiki_moved_to_its_bare_domain_stays_online(engine):
+    web = Web()
+    web.routes["https://en.moved.example/w/api.php"] = lambda r: httpx.Response(
+        301, headers={"location": f"https://moved.example/w/api.php?{r.url.query.decode()}"})
+    web.api("https://moved.example/w/api.php", siteinfo(server="https://moved.example"))
+    wid = add_wiki(engine, Listing("wikiapiary", "1", api_url="https://en.moved.example/w/api.php"))
+    check(engine, web)
+    w = wiki(engine, wid)
+    assert (w.status, w.api_url) == ("online", "https://moved.example/w/api.php")
 
 
 def test_smw_wiki_gets_smwinfo(engine):

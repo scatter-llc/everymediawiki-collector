@@ -148,7 +148,8 @@ within a run. Responses over `max_response_bytes` are dropped. Reads only.
 | Outcome | Status | Next check |
 |---|---|---|
 | answers `siteinfo` | `online` | after `check_interval_days` (7), or `stable_interval_days` (30) for wikis listed by `stable_sources` (Wikimedia) |
-| `readapidenied` | `unreachable`, reason `private` | after `private_recheck_days` (30); not a failure |
+| `readapidenied` | `private`, reason = the error code | after `private_recheck_days` (30); not a failure |
+| a farm subdomain answers from its farm's home wiki (a parent domain another wiki holds, as ShoutWiki redirects closed wikis) | `defunct` at once, API URL forgotten (`redirected` in `check_log`) | after `defunct_recheck_days` (90) |
 | fails | `unreachable`, reason = the error | after `retry_delays_days` (weekly) |
 | fails `defunct_after_failures` (3) times in a row | `defunct` | after `defunct_recheck_days` (90), so revivals are noticed |
 | a local proxy refused | unchanged (`skipped` in `check_log`) | unchanged |
@@ -180,7 +181,7 @@ emw report --json         # the same figures as JSON, for dashboards
 ```
 
 The report shows wikis by status; per source, its listings, the wikis it lists
-(only it, online, defunct) and listings without a usable location; how many
+(only it, online, private, defunct) and listings without a usable location; how many
 wikis each number of sources lists, and which sources overlap; the last sync of
 each source and its last complete one; recent checks by outcome with median
 time, and failures by error; the backlog of due and late checks; wikis that
@@ -229,7 +230,7 @@ Logs go to the journal: `journalctl -u emw-check`.
 
 | Table | Holds |
 |---|---|
-| `wiki` | One row per wiki: canonical API URL, status (`candidate`, `online`, `unreachable`, `defunct`, `excluded`), schedule and failure count |
+| `wiki` | One row per wiki: canonical API URL, status (`candidate`, `online`, `private`, `unreachable`, `defunct`, `excluded`), schedule and failure count |
 | `wiki_domain` | Every location a wiki answers on: literal domain, *domain key* and *path prefix* |
 | `source_listing` | One row per entry in each source (WikiApiary, Wikimedia, Miraheze, …), with the source's own flags and raw record |
 | `source_sync` | One row per sync run of a source: status, progress, resume cursor |

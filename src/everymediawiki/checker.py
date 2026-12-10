@@ -8,7 +8,10 @@ records each result in its own transaction:
   written as changes only (see :func:`apply_facts`); the wiki becomes
   ``online`` and is next due after its check interval.
 * ``private``: a MediaWiki that refuses anonymous reads (``readapidenied``).
-  Status ``unreachable``, reason ``private``; not a failure.
+  Status ``private``, reason the API's error code; not a failure.
+* ``redirected``: the wiki answered, but from its farm's home wiki: a subdomain
+  that now redirects to the parent domain, whose location another wiki holds
+  (as ShoutWiki does for closed wikis). Status ``defunct`` at once.
 * ``failed``: counted. After ``defunct_after_failures`` in a row the wiki is
   ``defunct``; before that ``unreachable``, retried after ``retry_delays_days``.
   Defunct wikis are still rechecked every ``defunct_recheck_days``.
@@ -69,7 +72,7 @@ class WikiTask:
 @dataclass
 class CheckResult:
     wiki_id: int
-    outcome: str  # ok | private | failed | skipped
+    outcome: str  # ok | private | failed | skipped; recording may turn ok into redirected
     checked_at: datetime
     duration_ms: int
     api_url: str | None = None
@@ -380,6 +383,7 @@ def _jitter(delta: timedelta) -> timedelta:
 @dataclass
 class Recorded:
     written: bool
+    outcome: str = ""
     newly_online: bool = False
     newly_defunct: bool = False
 
@@ -395,14 +399,21 @@ def record_result(
     # on each other forever. A component created here for a lost lease is harmless.
     component_ids = [components.get(c.key) for c in result.info.components] if result.outcome == "ok" else []
     with engine.begin() as conn:
+        outcome, detail = result.outcome, result.detail
+        if outcome == "ok" and (home := farm_home(conn, task.id, result.api_url)):
+            outcome, detail = "redirected", f"redirects to {home}"
         conn.execute(insert(check_log).values(
-            wiki_id=task.id, checked_at=now, outcome=result.outcome, http_status=result.http_status,
+            wiki_id=task.id, checked_at=now, outcome=outcome, http_status=result.http_status,
             error_class=result.error_class, duration_ms=result.duration_ms, api_url=result.api_url,
-            detail=result.detail,
+            detail=detail,
         ))
         values: dict[str, Any] = {"lease_owner": None, "lease_expires_at": None, "last_checked_at": now}
 
-        if result.outcome == "ok":
+        if outcome == "redirected":
+            # Not this wiki's API: forget it, so a recheck looks for the wiki itself again.
+            values.update(status="defunct", status_reason=detail, api_url=None, consecutive_failures=0,
+                          next_check_at=now + _jitter(_days(settings.defunct_recheck_days)))
+        elif outcome == "ok":
             info = result.info
             assert info is not None
             stable = bool(task.sources & set(settings.stable_sources))
@@ -414,10 +425,10 @@ def record_result(
             # Wikimedia's names ("English Wikipedia") beat sitename ("Wikipedia"); see sources.wikimedia.
             if info.facts.get("sitename") and not (task.sources & NAMED_BY_SOURCE):
                 values["site_name"] = info.facts["sitename"]
-        elif result.outcome == "private":
-            values.update(status="unreachable", status_reason="private", consecutive_failures=0,
+        elif outcome == "private":
+            values.update(status="private", status_reason=detail, consecutive_failures=0,
                           api_url=result.api_url, next_check_at=now + _jitter(_days(settings.private_recheck_days)))
-        elif result.outcome == "failed":
+        elif outcome == "failed":
             failures = task.consecutive_failures + 1
             reason = f"{result.error_class}: {result.detail}" if result.detail else result.error_class
             values.update(consecutive_failures=failures, status_reason=(reason or "")[:500])
@@ -436,13 +447,34 @@ def record_result(
             conn.rollback()
             log.warning("Lost the lease on wiki %d; result not recorded", task.id)
             return Recorded(False)
-        if result.outcome == "ok":
+        if outcome == "ok":
             _record_siteinfo(conn, task.id, result, component_ids, now)
     return Recorded(
         True,
-        newly_online=result.outcome == "ok" and task.status != "online",
+        outcome,
+        newly_online=outcome == "ok" and task.status != "online",
         newly_defunct=values.get("status") == "defunct" and task.status != "defunct",
     )
+
+
+def farm_home(conn: Connection, wiki_id: int, api_url: str | None) -> str | None:
+    """``api_url`` if it is not the wiki's own but its farm's home: a parent domain of
+    the wiki's own domains (``x.shoutwiki.com`` answering from ``www.shoutwiki.com``)
+    whose location another wiki holds. A wiki that moved to its bare domain, which no
+    other wiki holds, is not caught."""
+    if not api_url:
+        return None
+    try:
+        key = locate(api_url).key
+    except InvalidDomain:
+        return None
+    own = set(conn.execute(select(wiki_domain.c.domain_key).where(wiki_domain.c.wiki_id == wiki_id)).scalars())
+    if key[0] in own or not any(k.endswith("." + key[0]) for k in own):
+        return None
+    held = conn.execute(select(wiki_domain.c.wiki_id).where(
+        wiki_domain.c.domain_key == key[0], wiki_domain.c.path == key[1], wiki_domain.c.wiki_id != wiki_id,
+    ).limit(1)).first()
+    return api_url if held else None
 
 
 def _record_siteinfo(conn: Connection, wiki_id: int, result: CheckResult, component_ids: list[int], now: datetime) -> None:
@@ -513,7 +545,7 @@ async def run_checks(
         if not rec.written:
             summary.lost_lease += 1
             return
-        summary.outcomes[result.outcome] += 1
+        summary.outcomes[rec.outcome] += 1
         if result.error_class:
             summary.errors[result.error_class] += 1
         summary.newly_online += rec.newly_online

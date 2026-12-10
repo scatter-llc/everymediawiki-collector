@@ -147,7 +147,7 @@ def test_collector_lifecycle(engine, emw, web):
     assert w["wikimedia/enwiki"]["api_url"] == "https://en.wikipedia.org/w/api.php"   # found through EditURI
     assert w["wikiapiary/1003"]["api_url"] == "https://later.example.com/api.php"
     assert w["wikiapiary/1005"]["status"] == "online"                                  # an IDN host
-    assert (w["wikimedia/advisorswiki"]["status"], w["wikimedia/advisorswiki"]["status_reason"]) == ("unreachable", "private")
+    assert (w["wikimedia/advisorswiki"]["status"], w["wikimedia/advisorswiki"]["status_reason"]) == ("private", "readapidenied")
     assert w["wikimedia/advisorswiki"]["consecutive_failures"] == 0
     for gone in ("wikiapiary/1004", "miraheze/gonewiki"):
         assert (w[gone]["status"], w[gone]["consecutive_failures"]) == ("unreachable", 1)
@@ -163,8 +163,8 @@ def test_collector_lifecycle(engine, emw, web):
     assert changed_since(engine, t0) == {r["id"] for r in w.values()}
 
     report = json.loads(emw("report", "--json", "--since", t0.isoformat()))
-    assert report["wikis"]["by_status"] == {"candidate": 0, "online": 27, "unreachable": 3,
-                                            "defunct": 0, "excluded": 1}
+    assert report["wikis"]["by_status"] == {"candidate": 0, "online": 27, "private": 1,
+                                            "unreachable": 2, "defunct": 0, "excluded": 1}
     assert {x["outcome"]: x["n"] for x in report["checks"]["by_outcome"]} == {"ok": 27, "private": 1, "failed": 2}
     assert report["checks"]["backlog"]["due"] == 0
     assert report["mw_versions"] == [{"version": "1.43", "wikis": 27}]
@@ -211,7 +211,7 @@ def test_collector_lifecycle(engine, emw, web):
     assert changed_since(engine, t3) == {w["wikiapiary/1004"]["id"]}
 
     text_report = emw("report", "--since", t0.isoformat())
-    assert "Wikis: 31  candidate 0, online 28, unreachable 1, defunct 1, excluded 1" in text_report
+    assert "Wikis: 31  candidate 0, online 28, private 1, unreachable 0, defunct 1, excluded 1" in text_report
     assert "newly defunct:" in text_report and "Open merge conflicts: 0" in text_report
 
     assert "partition(s) created" in emw("maintain")
