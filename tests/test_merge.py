@@ -16,7 +16,7 @@ from everymediawiki.sync import upsert_listings
 pytestmark = pytest.mark.postgres
 
 FIXTURES = Path(__file__).parent / "fixtures"
-SETTINGS = Settings()
+SETTINGS = Settings(exclude_domains=("fandom.com", "wikia.com", "wikia.org"))
 W, D, L, C = schema.wiki, schema.wiki_domain, schema.source_listing, schema.merge_conflict
 
 

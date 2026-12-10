@@ -389,7 +389,8 @@ def test_real_wikipedia_siteinfo(engine):
 def test_excluded_wikis_are_not_checked_unless_named(engine):
     web = Web()
     web.api("https://x.fandom.com/api.php", siteinfo(server="https://x.fandom.com", scriptpath=""))
-    wid = add_wiki(engine, Listing("wikiapiary", "f", api_url="https://x.fandom.com/api.php"))
+    wid = add_wiki(engine, Listing("wikiapiary", "f", api_url="https://x.fandom.com/api.php"),
+                   settings=replace(SETTINGS, exclude_domains=("fandom.com",)))
     assert check(engine, web).checked == 0
     assert check(engine, web, wiki_ids=[wid]).outcomes == {"ok": 1}
 

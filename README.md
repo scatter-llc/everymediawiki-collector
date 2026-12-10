@@ -105,9 +105,8 @@ full in `src/everymediawiki/merge.py`:
   `/main_page`.
 - **A listing whose location changes** moves to the wiki at its new location;
   the old wiki keeps its domains as history.
-- **Exclusions:** wikis from `exclude_sources` or on `exclude_domains` (by
-  default `fandom.com`, `wikia.com`, `wikia.org`) get status `excluded` and are
-  never checked. Removing an exclusion from the config makes those wikis
+- **Exclusions:** wikis from `exclude_sources` or on `exclude_domains` (none
+  by default) get status `excluded` and are never checked. Removing an exclusion from the config makes those wikis
   candidates again. Exclusions set by hand (any other `status_reason`) are left
   alone.
 - **Names:** a new wiki takes its name from the highest-ranked source:

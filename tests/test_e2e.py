@@ -95,7 +95,7 @@ def web(monkeypatch):
 @pytest.fixture
 def emw(pg_url, tmp_path, monkeypatch, capsys):
     config = tmp_path / "config.toml"
-    config.write_text("dns_precheck = false\nhost_interval = 0.0\n")
+    config.write_text('dns_precheck = false\nhost_interval = 0.0\nexclude_domains = ["fandom.com"]\n')
     monkeypatch.setenv("EMW_DATABASE_URL", pg_url)
     monkeypatch.delenv("EMW_CONFIG", raising=False)
 

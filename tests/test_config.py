@@ -85,3 +85,7 @@ def test_each_source_gets_a_client_at_its_own_pace():
     s = Settings(source_request_intervals={"wikiapiary": 30.0})
     with _client(s, "wikiapiary") as slow, _client(s, "miraheze") as fast:
         assert (slow.min_interval, fast.min_interval) == (30.0, 1.0)
+
+
+def test_nothing_is_excluded_by_default():
+    assert (Settings().exclude_sources, Settings().exclude_domains) == ((), ())
