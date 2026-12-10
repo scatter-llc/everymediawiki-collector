@@ -405,6 +405,22 @@ def test_limit(engine):
     assert check(engine, web).checked == 3
 
 
+def test_claims_take_farms_round_robin(engine):
+    # Added farm first, as a sync would: ordered by id alone, a 3-wiki claim would be all farm.
+    for i in range(5):
+        add_wiki(engine, Listing("miraheze", f"f{i}", site_url=f"https://f{i}.farm.example"))
+    add_wiki(engine, Listing("wikiapiary", "solo", site_url="https://wiki.solo.example"))
+    add_wiki(engine, Listing("wikiapiary", "other", site_url="https://other.example"))
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE wiki SET next_check_at = now() - interval '1 day'"))
+    now = datetime.now(UTC)
+    first = claim(engine, "w", 3, lease=timedelta(minutes=5), run_started=now)
+    hosts = sorted(t.page_urls[0] for t in first)
+    assert hosts == ["https://f0.farm.example", "https://other.example", "https://wiki.solo.example"]
+    rest = claim(engine, "w", 10, lease=timedelta(minutes=5), run_started=now)
+    assert sorted(t.page_urls[0] for t in rest) == [f"https://f{i}.farm.example" for i in range(1, 5)]
+
+
 def test_claims_do_not_overlap_and_lost_leases_are_not_recorded(engine):
     web = Web()
     web.api("https://wiki.example/w/api.php", siteinfo())

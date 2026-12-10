@@ -106,7 +106,16 @@ def claim(
     ignore_schedule: bool = False,
     wiki_ids: list[int] | None = None,
 ) -> list[WikiTask]:
-    """Lease up to ``limit`` wikis that are due and not leased, and load what checking them needs."""
+    """Lease up to ``limit`` wikis that are due and not leased, and load what checking them needs.
+
+    Wikis are taken round-robin by farm: first the most overdue wiki of every
+    farm, then the next of every farm, and so on. A farm is a wiki's registered
+    domain (the last two labels of its first domain: ``miraheze.org``,
+    ``wiki.gg``); a wiki with no domain is a farm of its own. Each host and IP is
+    paced at ``host_interval``, so a batch drawn from one big farm would be
+    checked about one wiki at a time while every other farm waited for the next
+    batch; mixed, the farms are checked side by side.
+    """
     conditions = ["(w.lease_expires_at IS NULL OR w.lease_expires_at < now())",
                   "(w.last_checked_at IS NULL OR w.last_checked_at < :run_started)"]
     params: dict[str, Any] = {"owner": owner, "lease": lease, "limit": limit, "run_started": run_started}
@@ -118,12 +127,22 @@ def claim(
         if not ignore_schedule:
             conditions.append("w.next_check_at <= now()")
     sql = f"""
-        WITH picked AS (
-            SELECT w.id FROM wiki w
+        WITH due AS (
+            SELECT w.id, row_number() OVER (
+                       PARTITION BY COALESCE(f.farm, 'wiki:' || w.id)
+                       ORDER BY w.next_check_at NULLS FIRST, w.id) AS turn
+            FROM wiki w
+            LEFT JOIN LATERAL (
+                SELECT array_to_string((string_to_array(d.domain_key, '.'))[
+                           greatest(cardinality(string_to_array(d.domain_key, '.')) - 1, 1):], '.') AS farm
+                FROM wiki_domain d WHERE d.wiki_id = w.id ORDER BY d.id LIMIT 1
+            ) f ON true
             WHERE {' AND '.join(conditions)}
-            ORDER BY w.next_check_at NULLS FIRST, w.id
+        ), picked AS (
+            SELECT w.id FROM wiki w JOIN due ON due.id = w.id
+            ORDER BY due.turn, w.next_check_at NULLS FIRST, w.id
             LIMIT :limit
-            FOR UPDATE SKIP LOCKED
+            FOR UPDATE OF w SKIP LOCKED
         )
         UPDATE wiki w SET lease_owner = :owner, lease_expires_at = now() + :lease
         FROM picked WHERE w.id = picked.id
