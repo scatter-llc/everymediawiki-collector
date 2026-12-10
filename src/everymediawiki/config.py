@@ -46,9 +46,9 @@ class Settings:
     source_request_intervals: Mapping[str, float] = field(default_factory=lambda: dict(DEFAULT_SOURCE_INTERVALS))
     """Per-source minimum seconds between requests, by source name. Merged over DEFAULT_SOURCE_INTERVALS."""
     http_timeout: float = 30.0
-    exclude_sources: tuple[str, ...] = field(default=("fandom",))
-    """Sources whose wikis are recorded but never checked (open decision 2)."""
-    exclude_domains: tuple[str, ...] = field(default=("fandom.com", "wikia.com", "wikia.org"))
+    exclude_sources: tuple[str, ...] = ()
+    """Sources whose wikis are recorded but never checked."""
+    exclude_domains: tuple[str, ...] = ()
     """Domains (and their subdomains) whose wikis are recorded but never checked."""
 
     # --- checker ---

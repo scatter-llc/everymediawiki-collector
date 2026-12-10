@@ -20,7 +20,8 @@ from everymediawiki.sync import upsert_listings
 
 pytestmark = pytest.mark.postgres
 
-SETTINGS = Settings(dns_precheck=False, host_interval=0.0, defunct_after_failures=1)
+SETTINGS = Settings(dns_precheck=False, host_interval=0.0, defunct_after_failures=1,
+                    exclude_domains=("fandom.com", "wikia.com", "wikia.org"))
 
 
 def siteinfo(version):

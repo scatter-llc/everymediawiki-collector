@@ -23,10 +23,10 @@ http_timeout = 30.0
 # Slower paces for particular sources: see [source_request_intervals] at the end.
 
 # Wikis from these sources, or on these domains and their subdomains, are
-# recorded with status "excluded" and never checked. Fandom is excluded until
-# its scope is decided.
-exclude_sources = ["fandom"]
-exclude_domains = ["fandom.com", "wikia.com", "wikia.org"]
+# recorded with status "excluded" and never checked. Nothing is excluded by
+# default; for example: exclude_domains = ["fandom.com", "wikia.com", "wikia.org"]
+exclude_sources = []
+exclude_domains = []
 
 # --- emw check ---
 check_concurrency = 50        # requests in flight at once
