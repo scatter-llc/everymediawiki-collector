@@ -55,6 +55,9 @@ class Settings:
     """Sources whose wikis are recorded but never checked."""
     exclude_domains: tuple[str, ...] = ()
     """Domains (and their subdomains) whose wikis are recorded but never checked."""
+    gone_on_404: tuple[str, ...] = ("fandom.com", "wikia.com", "wikia.org")
+    """Domains (and subdomains) where a failed check that got 404 or 410 means the wiki is gone:
+    defunct at once, without waiting for defunct_after_failures. Fandom answers 404 for closed wikis."""
     farm_hubs: tuple[str, ...] = ("community.fandom.com",)
     """Hosts where farms send their closed wikis. A wiki answering from one, when it isn't one
     of its own locations, is defunct."""
@@ -159,7 +162,7 @@ def load_settings(path: str | os.PathLike[str] | None = None) -> Settings:
                 f"Put the database URL in {ENV_DATABASE_URL}, not in {path}: it holds a password."
             )
         values.update(data)
-        for key in ("exclude_sources", "exclude_domains", "farm_hubs", "stable_sources", "retry_delays_days"):
+        for key in ("exclude_sources", "exclude_domains", "farm_hubs", "gone_on_404", "stable_sources", "retry_delays_days"):
             if key in values:
                 values[key] = tuple(values[key])  # type: ignore[arg-type]
         if "source_request_intervals" in values:

@@ -151,6 +151,7 @@ within a run. Responses over `max_response_bytes` are dropped. Reads only.
 | a farm subdomain answers from its farm's home wiki (a parent domain another wiki holds, as ShoutWiki redirects closed wikis), or from one of `farm_hubs` (`community.fandom.com`, where Fandom sends closed wikis) | `defunct` at once, API URL forgotten (`redirected` in `check_log`) | after `defunct_recheck_days` (90) |
 | answers at the API of another wiki that holds the location it reports (a renamed Fandom wiki, a Miraheze wiki moved to its own domain) | merged into that wiki: its locations and listings move over, its own history is deleted (`merged` in the run summary) | with that wiki |
 | fails | `unreachable`, reason = the error | after `retry_delays_days` (weekly) |
+| fails with 404 or 410 on a `gone_on_404` domain (Fandom: `fandom.com`, `wikia.com`, `wikia.org`), which answers 404 for a closed wiki | `defunct` at once | after `defunct_recheck_days` (90) |
 | fails `defunct_after_failures` (3) times in a row | `defunct` | after `defunct_recheck_days` (90), so revivals are noticed |
 | a local proxy refused | unchanged (`skipped` in `check_log`) | unchanged |
 

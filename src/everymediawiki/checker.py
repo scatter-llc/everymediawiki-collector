@@ -19,6 +19,8 @@ records each result in its own transaction:
   (:func:`.conflicts.merge_wikis`) and its own history deleted.
 * ``failed``: counted. After ``defunct_after_failures`` in a row the wiki is
   ``defunct``; before that ``unreachable``, retried after ``retry_delays_days``.
+  A 404 or 410 on a ``gone_on_404`` domain (Fandom's answer for a closed wiki)
+  is ``defunct`` at once.
   Defunct wikis are still rechecked every ``defunct_recheck_days``.
 * ``skipped``: the failure was ours (a local proxy refused), not the wiki's.
   Logged; nothing about the wiki changes.
@@ -469,7 +471,7 @@ def record_result(
             failures = task.consecutive_failures + 1
             reason = f"{result.error_class}: {result.detail}" if result.detail else result.error_class
             values.update(consecutive_failures=failures, status_reason=(reason or "")[:500])
-            if task.status == "defunct" or failures >= settings.defunct_after_failures:
+            if task.status == "defunct" or failures >= settings.defunct_after_failures or gone(result, settings):
                 values.update(status="defunct", next_check_at=now + _jitter(_days(settings.defunct_recheck_days)))
             else:
                 delays = settings.retry_delays_days or (1.0,)
@@ -492,6 +494,17 @@ def record_result(
         newly_online=outcome == "ok" and task.status != "online",
         newly_defunct=values.get("status") == "defunct" and task.status != "defunct",
     )
+
+
+def gone(result: CheckResult, settings: Settings) -> bool:
+    """A 404 or 410 from a host in ``gone_on_404``, where that means the wiki was closed."""
+    if result.error_class != "http" or result.http_status not in (404, 410) or not result.api_url:
+        return False
+    try:
+        host = locate(result.api_url).key[0]
+    except InvalidDomain:
+        return False
+    return any(host == d or host.endswith("." + d) for d in settings.gone_on_404)
 
 
 def farm_home(conn: Connection, wiki_id: int, api_url: str | None, hubs: tuple[str, ...] = ()) -> str | None:
