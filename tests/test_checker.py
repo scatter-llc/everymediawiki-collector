@@ -333,6 +333,42 @@ def test_farm_subdomain_redirected_to_the_farm_home_is_defunct(engine):
     assert count(engine, LOG, wiki_id=closed, outcome="redirected") == 1
 
 
+def test_wiki_redirected_to_a_farm_hub_is_defunct(engine):
+    # Fandom sends a closed wiki to Community Central, which is no parent domain of it.
+    web = Web()
+    web.api("https://community.fandom.com/api.php", siteinfo(server="https://community.fandom.com"))
+    web.routes["https://gone.fandom.com/api.php"] = lambda r: httpx.Response(
+        301, headers={"location": f"https://community.fandom.com/api.php?{r.url.query.decode()}"})
+    closed = add_wiki(engine, Listing("wikiapiary", "gone", api_url="https://gone.fandom.com/api.php"))
+    s = check(engine, web)
+    w = wiki(engine, closed)
+    assert (w.status, w.status_reason) == ("defunct", "redirects to https://community.fandom.com/api.php")
+    assert s.outcomes == {"redirected": 1}
+    # the hub's location is not picked up from the redirect
+    assert count(engine, D, wiki_id=closed) == 1 and count(engine, schema.merge_conflict) == 0
+
+
+def test_second_address_of_a_wiki_is_merged_into_it(engine):
+    web = Web()
+    web.api("https://new.example/w/api.php", siteinfo(server="https://new.example"))
+    web.routes["https://old.example/w/api.php"] = lambda r: httpx.Response(
+        301, headers={"location": f"https://new.example/w/api.php?{r.url.query.decode()}"})
+    new = add_wiki(engine, Listing("wikiapiary", "new", api_url="https://new.example/w/api.php"))
+    old = add_wiki(engine, Listing("wikidata", "Q1", site_url="https://old.example"))
+    check(engine, web, wiki_ids=[new])
+    s = check(engine, web, wiki_ids=[old])
+    assert s.outcomes == {"merged": 1}
+    assert count(engine, W, id=old) == 0
+    with engine.connect() as conn:
+        domains = sorted(conn.execute(select(D.c.domain_key).where(D.c.wiki_id == new)).scalars())
+        listed = conn.execute(select(schema.source_listing.c.wiki_id)).scalars().all()
+    assert domains == ["new.example", "old.example"] and set(listed) == {new}
+    assert count(engine, LOG, wiki_id=old) == 0 and count(engine, schema.merge_conflict) == 0
+    # a later merge of the sources keeps them together
+    assert merge(engine, SETTINGS).wikis_created == 0
+    assert count(engine, W) == 1
+
+
 def test_wiki_moved_to_its_bare_domain_stays_online(engine):
     web = Web()
     web.routes["https://en.moved.example/w/api.php"] = lambda r: httpx.Response(
