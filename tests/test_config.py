@@ -89,3 +89,16 @@ def test_each_source_gets_a_client_at_its_own_pace():
 
 def test_nothing_is_excluded_by_default():
     assert (Settings().exclude_sources, Settings().exclude_domains) == ((), ())
+
+
+def test_farm_claims_fit_in_half_the_lease():
+    assert Settings().farm_claim_limit() == 900  # 120 min / 2 at 4 requests of 1 s
+    assert Settings(host_interval=2.0).farm_claim_limit() == 450
+    assert Settings(host_interval=0.0).farm_claim_limit() is None  # unpaced: no reason to cap
+    assert Settings(farm_pending=50).farm_claim_limit() == 50
+
+
+@pytest.mark.parametrize("bad", [0, -1, 2.5, True])
+def test_farm_pending_must_be_a_positive_whole_number(bad):
+    with pytest.raises(ConfigError, match="farm_pending"):
+        Settings(farm_pending=bad)

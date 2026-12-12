@@ -169,7 +169,11 @@ another wiki holds it, which is recorded as a conflict.
 **Several workers.** Wikis are claimed with a lease (`lease_minutes`), so `emw
 check` can run on several machines at once; a worker whose lease ran out does
 not record its late result. A run keeps up to `check_pending` wikis claimed, so
-a farm being checked at one request per second doesn't hold up the rest.
+a farm being checked at one request per second doesn't hold up the rest, but no
+more of one farm than it can get through in half the lease (`farm_pending`; by
+default 900, at an estimated 4 requests of `host_interval` per wiki). Claimed
+past that, a farm's wikis would outlast the lease, be claimed again and be
+checked twice.
 
 ## Reports
 

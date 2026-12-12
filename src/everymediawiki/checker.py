@@ -98,6 +98,9 @@ class RunSummary:
 
 # --- claiming ---------------------------------------------------------------
 
+CLAIM_RETRY_SECONDS = 60.0
+"""After a short claim, how long a run waits before claiming again (sooner if it runs dry)."""
+
 
 def claim(
     engine: Engine,
@@ -108,6 +111,7 @@ def claim(
     run_started: datetime,
     ignore_schedule: bool = False,
     wiki_ids: list[int] | None = None,
+    per_farm: int | None = None,
 ) -> list[WikiTask]:
     """Lease up to ``limit`` wikis that are due and not leased, and load what checking them needs.
 
@@ -118,6 +122,11 @@ def claim(
     paced at ``host_interval``, so a batch drawn from one big farm would be
     checked about one wiki at a time while every other farm waited for the next
     batch; mixed, the farms are checked side by side.
+
+    ``per_farm`` caps how many wikis of one farm ``owner`` holds at once,
+    counting those it already holds. A farm is checked one request at a time, so
+    more than it can get through before the lease runs out would only be
+    claimed again by the next batch and checked twice.
     """
     conditions = ["(w.lease_expires_at IS NULL OR w.lease_expires_at < now())",
                   "(w.last_checked_at IS NULL OR w.last_checked_at < :run_started)"]
@@ -129,20 +138,32 @@ def claim(
         conditions.append("w.status <> 'excluded'")
         if not ignore_schedule:
             conditions.append("w.next_check_at <= now()")
-    sql = f"""
-        WITH due AS (
-            SELECT w.id, row_number() OVER (
-                       PARTITION BY COALESCE(f.farm, 'wiki:' || w.id)
-                       ORDER BY w.next_check_at NULLS FIRST, w.id) AS turn
-            FROM wiki w
+    farm_of = """
             LEFT JOIN LATERAL (
                 SELECT array_to_string((string_to_array(d.domain_key, '.'))[
                            greatest(cardinality(string_to_array(d.domain_key, '.')) - 1, 1):], '.') AS farm
                 FROM wiki_domain d WHERE d.wiki_id = w.id ORDER BY d.id LIMIT 1
-            ) f ON true
+            ) f ON true"""
+    cap = ""
+    if per_farm is not None:
+        cap = "WHERE due.turn + COALESCE(held.n, 0) <= :per_farm"
+        params["per_farm"] = per_farm
+    sql = f"""
+        WITH due AS (
+            SELECT w.id, COALESCE(f.farm, 'wiki:' || w.id) AS farm, row_number() OVER (
+                       PARTITION BY COALESCE(f.farm, 'wiki:' || w.id)
+                       ORDER BY w.next_check_at NULLS FIRST, w.id) AS turn
+            FROM wiki w {farm_of}
             WHERE {' AND '.join(conditions)}
+        ), held AS (
+            SELECT COALESCE(f.farm, 'wiki:' || w.id) AS farm, count(*) AS n
+            FROM wiki w {farm_of}
+            WHERE w.lease_owner = :owner AND w.lease_expires_at >= now()
+            GROUP BY 1
         ), picked AS (
             SELECT w.id FROM wiki w JOIN due ON due.id = w.id
+            LEFT JOIN held ON held.farm = due.farm
+            {cap}
             ORDER BY due.turn, w.next_check_at NULLS FIRST, w.id
             LIMIT :limit
             FOR UPDATE OF w SKIP LOCKED
@@ -552,27 +573,41 @@ async def run_checks(
         if rec.newly_defunct:
             summary.newly_defunct.append(task.id)
 
+    # A short claim means nothing more is due, or that the farms still due are at
+    # per_farm: those free up as their checks finish, so claim again a little later.
+    per_farm = settings.farm_claim_limit()
     pending: set[asyncio.Task] = set()
-    claimed, exhausted = 0, False
+    claimed, exhausted, retry_at = 0, False, 0.0
     try:
         while True:
             room = settings.check_pending - len(pending)
-            if not exhausted and room >= settings.check_pending // 2:
+            if (not exhausted and room >= settings.check_pending // 2
+                    and (not pending or time.monotonic() >= retry_at)):
                 want = room if limit is None else min(room, limit - claimed)
                 batch = []
                 if want > 0:
                     batch = await asyncio.to_thread(
                         claim, engine, owner, want, lease=lease, run_started=run_started,
-                        ignore_schedule=ignore_schedule, wiki_ids=wiki_ids,
+                        ignore_schedule=ignore_schedule, wiki_ids=wiki_ids, per_farm=per_farm,
                     )
                 claimed += len(batch)
-                exhausted = len(batch) < want or (limit is not None and claimed >= limit)
+                if limit is not None and claimed >= limit:
+                    exhausted = True
+                elif len(batch) < want:
+                    # Without a cap, or with nothing held back, short means done.
+                    exhausted = per_farm is None or not pending and not batch
+                    retry_at = time.monotonic() + CLAIM_RETRY_SECONDS
                 pending.update(asyncio.create_task(one(t)) for t in batch)
                 if batch:
                     log.info("Claimed %d wiki(s); %d in progress", len(batch), len(pending))
             if not pending:
-                break
-            done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+                if exhausted:
+                    break
+                continue
+            done, pending = await asyncio.wait(
+                pending, return_when=asyncio.FIRST_COMPLETED,
+                timeout=None if exhausted else max(0.0, retry_at - time.monotonic()) or None,
+            )
             for t in done:
                 if t.exception():
                     log.error("Check failed unexpectedly: %r", t.exception())
