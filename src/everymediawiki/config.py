@@ -22,6 +22,11 @@ DEFAULT_SOURCE_INTERVALS: Mapping[str, float] = {"wikiapiary": 10.0}
 WikiApiary answers 429 to most requests at 1 s; at 10 s pages still need a retry
 now and then, but every one gets through."""
 
+REQUESTS_PER_WIKI = 4
+"""Requests a check takes on average, for sizing claims: one for a wiki that answers at its
+known API, several for one that has to be found or has gone (Fandom's closed wikis averaged
+about four seconds each at one request per second)."""
+
 ENV_DATABASE_URL = "EMW_DATABASE_URL"
 ENV_CONFIG = "EMW_CONFIG"
 ENV_CONTACT_EMAIL = "EMW_CONTACT_EMAIL"
@@ -71,10 +76,17 @@ class Settings:
     private_recheck_days: float = 30.0
     defunct_recheck_days: float = 90.0
     lease_minutes: float = 120.0
+    farm_pending: int | None = None
+    """Wikis of one farm claimed at once. By default as many as the farm can be checked within
+    half the lease, at an estimated REQUESTS_PER_WIKI requests of host_interval seconds each."""
     check_log_retention_months: int = 13
     """``emw maintain`` drops ``check_log`` months older than this. ``statistics`` is never pruned."""
 
     def __post_init__(self) -> None:
+        if self.farm_pending is not None and (
+            isinstance(self.farm_pending, bool) or not isinstance(self.farm_pending, int) or self.farm_pending < 1
+        ):
+            raise ConfigError(f"farm_pending must be a whole number >= 1, got {self.farm_pending!r}")
         for name, seconds in self.source_request_intervals.items():
             if isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or seconds < 0:
                 raise ConfigError(f"source_request_intervals.{name} must be a number of seconds >= 0, got {seconds!r}")
@@ -84,6 +96,14 @@ class Settings:
             or any(c in _EMAIL_FORBIDDEN for c in email)
         ):
             raise ConfigError(f"contact_email is not a plain email address: {email!r}")
+
+    def farm_claim_limit(self) -> int | None:
+        """How many wikis of one farm a run holds at once; None for no limit (no pacing)."""
+        if self.farm_pending is not None:
+            return self.farm_pending
+        if self.host_interval <= 0:
+            return None
+        return max(1, int(self.lease_minutes * 60 / 2 / (self.host_interval * REQUESTS_PER_WIKI)))
 
     def source_interval(self, source: str) -> float:
         """Minimum seconds between requests for ``source``.

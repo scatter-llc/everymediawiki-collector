@@ -452,6 +452,34 @@ def test_claims_take_farms_round_robin(engine):
     assert sorted(t.page_urls[0] for t in rest) == [f"https://f{i}.farm.example" for i in range(1, 5)]
 
 
+def test_claims_hold_no_more_of_a_farm_than_per_farm(engine):
+    # A farm is checked a request at a time: claiming more of it than fits in the
+    # lease only gets the rest claimed again by the next batch and checked twice.
+    for i in range(5):
+        add_wiki(engine, Listing("miraheze", f"f{i}", site_url=f"https://f{i}.farm.example"))
+    add_wiki(engine, Listing("wikiapiary", "other", site_url="https://other.example"))
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE wiki SET next_check_at = now() - interval '1 day'"))
+    now = datetime.now(UTC)
+    first = claim(engine, "w", 10, lease=timedelta(minutes=5), run_started=now, per_farm=2)
+    assert sorted(t.page_urls[0] for t in first) == [
+        "https://f0.farm.example", "https://f1.farm.example", "https://other.example"]
+    # what "w" already holds counts; another worker has its own allowance
+    assert claim(engine, "w", 10, lease=timedelta(minutes=5), run_started=now, per_farm=2) == []
+    other = claim(engine, "x", 10, lease=timedelta(minutes=5), run_started=now, per_farm=2)
+    assert len(other) == 2
+
+
+def test_run_with_a_farm_over_its_cap_still_checks_every_wiki(engine):
+    web = Web()
+    for i in range(7):
+        web.api(f"https://f{i}.farm.example/w/api.php", siteinfo(server=f"//f{i}.farm.example"))
+        add_wiki(engine, Listing("wikiapiary", str(i), api_url=f"https://f{i}.farm.example/w/api.php"))
+    s = check(engine, web, replace(SETTINGS, farm_pending=2))
+    assert s.outcomes == {"ok": 7} and s.lost_lease == 0
+    assert count(engine, W, status="online") == 7
+
+
 def test_claims_do_not_overlap_and_lost_leases_are_not_recorded(engine):
     web = Web()
     web.api("https://wiki.example/w/api.php", siteinfo())
