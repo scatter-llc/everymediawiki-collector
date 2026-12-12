@@ -85,6 +85,7 @@ merge_conflict = Table(
     Column("detail", JSONB),
     Column("detected_at", TZ, nullable=False),
     Column("resolved_at", TZ),
+    Column("resolution", Text),
 )
 
 component = Table(

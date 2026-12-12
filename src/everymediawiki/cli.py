@@ -8,6 +8,10 @@
 
     emw check [--limit N] [--all | --wiki ID ...]  check due wikis
 
+    emw conflicts list                     open merge conflicts and their wikis
+    emw conflicts apply                    resolve what the rules settle (same wiki, farm hub)
+    emw conflicts keep-separate ID ...     close conflicts between different wikis
+
     emw report [--since 7d] [--json]       registry and run summary
     emw maintain [--dry-run]               partitions ahead; prune old check_log months
 """
@@ -66,6 +70,13 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("--wiki", type=int, nargs="+", metavar="ID", help="check these wikis only (even if excluded)")
     check.add_argument("--limit", type=int, metavar="N", help="check at most N wikis")
     check.add_argument("--concurrency", type=int, metavar="N", help="requests in flight at once (default from config)")
+
+    conflicts = commands.add_parser("conflicts", help="locations claimed by more than one wiki")
+    conflicts_cmd = conflicts.add_subparsers(dest="conflicts_command", metavar="ACTION", required=True)
+    conflicts_cmd.add_parser("list", help="open conflicts and their wikis")
+    conflicts_cmd.add_parser("apply", help="merge wikis that are one wiki; mark wikis redirecting to a farm hub defunct")
+    keep = conflicts_cmd.add_parser("keep-separate", help="close conflicts between wikis that are different")
+    keep.add_argument("ids", type=int, nargs="+", metavar="ID", help="conflict ids (from 'emw conflicts list')")
 
     report = commands.add_parser("report", help="summarize the registry, syncs and recent checks")
     report.add_argument("--since", default="7d", metavar="WHEN",
@@ -191,6 +202,35 @@ def cmd_check(args, settings: Settings) -> int:
     return 0
 
 
+def cmd_conflicts(args, settings: Settings) -> int:
+    from . import conflicts
+
+    engine = _engine(settings)
+    if not _schema_ready(engine):
+        return 2
+    if args.conflicts_command == "list":
+        rows = conflicts.open_conflicts(engine)
+        for c in rows:
+            print(f"{c['id']}  {c['location']}  ({', '.join(c['sources'])})")
+            for w in c["wikis"]:
+                print(f"    wiki {w['id']} {w['status']}: {', '.join(w['domains'] or [])}  api {w['api_url'] or '-'}")
+        print(f"{len(rows)} open conflict(s)")
+        return 0
+    if args.conflicts_command == "apply":
+        r = conflicts.apply(engine, settings)
+        print(f"conflicts: {r.resolved} resolved, {r.still_open} still open; {len(r.merged)} wiki(s) merged, "
+              f"{len(r.hub_defunct)} defunct (redirect to a farm hub)")
+        for drop, keep in r.merged:
+            print(f"  merged wiki {drop} into {keep}")
+        for wid, domain in r.hub_detached:
+            print(f"  removed {domain} from wiki {wid} (learned from its own redirect)")
+        return 0
+    n = conflicts.keep_separate(engine, args.ids)
+    print(f"conflicts: {n} closed as different wikis" + (
+        f"; {len(args.ids) - n} were not open" if n < len(args.ids) else ""))
+    return 0
+
+
 def cmd_report(args, settings: Settings) -> int:
     import json
 
@@ -291,6 +331,8 @@ def main(argv: list[str] | None = None) -> int:
                 return code
         if args.command == "check":
             return cmd_check(args, settings)
+        if args.command == "conflicts":
+            return cmd_conflicts(args, settings)
         if args.command == "report":
             return cmd_report(args, settings)
         if args.command == "maintain":

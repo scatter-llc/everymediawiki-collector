@@ -28,6 +28,9 @@ http_timeout = 30.0
 exclude_sources = []
 exclude_domains = []
 
+# Hosts where farms send their closed wikis: a wiki answering from one is defunct.
+farm_hubs = ["community.fandom.com"]
+
 # --- emw check ---
 check_concurrency = 50        # requests in flight at once
 host_interval = 1.0           # seconds between requests to one host, and to one IP

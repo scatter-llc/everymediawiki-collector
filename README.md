@@ -99,8 +99,8 @@ full in `src/everymediawiki/merge.py`:
   it, or a new `candidate` wiki is created, due for checking at once.
 - **Secondary URLs** (a site URL next to an API URL; extra Wikibase World URLs)
   add locations to the listing's wiki, but **never merge two wikis**: if another
-  wiki already holds the location, a row goes into `merge_conflict` for a person
-  to resolve. Secondary URLs whose path differs from the listing's own are
+  wiki already holds the location, a row goes into `merge_conflict` (see
+  [Conflicts](#conflicts)). Secondary URLs whose path differs from the listing's own are
   skipped, since `x.org/Main_Page` is far more likely a short URL than a wiki at
   `/main_page`.
 - **A listing whose location changes** moves to the wiki at its new location;
@@ -148,7 +148,8 @@ within a run. Responses over `max_response_bytes` are dropped. Reads only.
 |---|---|---|
 | answers `siteinfo` | `online` | after `check_interval_days` (7), or `stable_interval_days` (30) for wikis listed by `stable_sources` (Wikimedia) |
 | `readapidenied` | `private`, reason = the error code | after `private_recheck_days` (30); not a failure |
-| a farm subdomain answers from its farm's home wiki (a parent domain another wiki holds, as ShoutWiki redirects closed wikis) | `defunct` at once, API URL forgotten (`redirected` in `check_log`) | after `defunct_recheck_days` (90) |
+| a farm subdomain answers from its farm's home wiki (a parent domain another wiki holds, as ShoutWiki redirects closed wikis), or from one of `farm_hubs` (`community.fandom.com`, where Fandom sends closed wikis) | `defunct` at once, API URL forgotten (`redirected` in `check_log`) | after `defunct_recheck_days` (90) |
+| answers at the API of another wiki that holds the location it reports (a renamed Fandom wiki, a Miraheze wiki moved to its own domain) | merged into that wiki: its locations and listings move over, its own history is deleted (`merged` in the run summary) | with that wiki |
 | fails | `unreachable`, reason = the error | after `retry_delays_days` (weekly) |
 | fails `defunct_after_failures` (3) times in a row | `defunct` | after `defunct_recheck_days` (90), so revivals are noticed |
 | a local proxy refused | unchanged (`skipped` in `check_log`) | unchanged |
@@ -164,7 +165,8 @@ are not stored: request time, `max-page-id`, git hashes (Wikimedia's
 `vcs-version` changes every deployment; `mw_version` shows the deployment), and
 database patch versions (replicas differ; `10.11.16-MariaDB` is stored as
 `10.11 (MariaDB)`). The wiki's own `server` becomes one of its locations unless
-another wiki holds it, which is recorded as a conflict.
+another wiki holds it: then the two are merged if that wiki answers at the same
+API, and otherwise a conflict is recorded.
 
 **Several workers.** Wikis are claimed with a lease (`lease_minutes`), so `emw
 check` can run on several machines at once; a worker whose lease ran out does
@@ -174,6 +176,27 @@ more of one farm than it can get through in half the lease (`farm_pending`; by
 default 900, at an estimated 4 requests of `host_interval` per wiki). Claimed
 past that, a farm's wikis would outlast the lease, be claimed again and be
 checked twice.
+
+## Conflicts
+
+A conflict is a location that more than one wiki claims. Two kinds are settled
+by rule, as the checker does when it finds them:
+
+- **the same wiki twice**: every wiki in it answers at one API URL, so one is a
+  second address of the other. They are merged into the wiki holding the
+  location.
+- **a farm hub**: the location is one of `farm_hubs`; the wikis redirecting to
+  it are defunct.
+
+The rest are different wikis that a source tied together (often a Fandom
+language wiki listed with the English wiki's address). Look at them and close
+them; a closed conflict is never raised again for the same wikis.
+
+```bash
+emw conflicts list                  # open conflicts, with each wiki's status, domains and API
+emw conflicts apply                 # settle what the rules settle
+emw conflicts keep-separate 12 15   # close these as different wikis
+```
 
 ## Reports
 
@@ -237,7 +260,7 @@ Logs go to the journal: `journalctl -u emw-check`.
 | `wiki_domain` | Every location a wiki answers on: literal domain, *domain key* and *path prefix* |
 | `source_listing` | One row per entry in each source (WikiApiary, Wikimedia, Miraheze, …), with the source's own flags and raw record |
 | `source_sync` | One row per sync run of a source: status, progress, resume cursor |
-| `merge_conflict` | Locations that sources tie to more than one wiki; resolved by hand, never auto-merged |
+| `merge_conflict` | Locations tied to more than one wiki; `resolution` says how each was settled (merged, farm hub, kept separate) |
 | `component`, `wiki_component` | Extensions, skins, libraries and SMW, deduplicated, with validity intervals per wiki |
 | `wiki_fact` | Other siteinfo values (MediaWiki, PHP and database versions, language, server, namespaces, …) with validity intervals |
 | `statistics` | Page, edit and user counts; a row only when counts change; partitioned by month |

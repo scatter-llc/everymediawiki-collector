@@ -117,7 +117,8 @@ def test_secondary_url_held_by_another_wiki_is_a_conflict_not_a_merge(engine):
         assert conn.execute(select(func.count()).select_from(C)).scalar_one() == 1
         conn.execute(text("UPDATE merge_conflict SET resolved_at = now()"))
         conn.commit()
-    assert merge(engine, SETTINGS).conflicts_new == 1  # a resolved conflict that recurs is recorded anew
+    r = merge(engine, SETTINGS)  # a resolved conflict stays decided: not raised again
+    assert r.conflicts_new == 0 and r.conflicts == []
 
 
 def test_merge_is_idempotent(engine):

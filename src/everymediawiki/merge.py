@@ -14,7 +14,9 @@ Secondary URLs
     A listing's site URL (when its location came from the API URL) and its
     ``extra_urls`` only ever add locations to the wiki the listing joined. They
     never merge two wikis: if a secondary location already belongs to another
-    wiki, a ``merge_conflict`` is recorded and the location is not attached.
+    wiki, a ``merge_conflict`` is recorded and the location is not attached
+    (once: a conflict resolved with ``emw conflicts`` is not raised again for the
+    same wikis).
     Secondary URLs whose path prefix is neither empty nor the listing's own are
     skipped, because a site URL with root short URLs (``x.org/Main_Page``)
     would otherwise look like a separate wiki.
@@ -150,10 +152,11 @@ def attach_location(conn: Connection, wiki_id: int, loc: Location, learned_from:
         ).scalars())
         if holders - {wiki_id}:
             ids = sorted(holders | {wiki_id})
+            # Open or resolved: a resolved conflict was decided and stays decided.
             already = conn.execute(
                 select(merge_conflict.c.id).where(
                     merge_conflict.c.domain_key == key[0], merge_conflict.c.path == key[1],
-                    merge_conflict.c.resolved_at.is_(None), merge_conflict.c.wiki_ids == ids,
+                    merge_conflict.c.wiki_ids == ids,
                 )
             ).first()
             if already is None:
@@ -293,15 +296,18 @@ def _merge(conn: Connection, settings: Settings) -> MergeResult:
             {"ids": list(links), "wids": list(links.values())},
         )
 
-    open_conflicts = {
-        (c.domain_key, c.path, frozenset(c.wiki_ids))
-        for c in conn.execute(select(merge_conflict).where(merge_conflict.c.resolved_at.is_(None)))
-    }
+    known: dict[tuple[str, str, frozenset[int]], bool] = {}  # -> resolved
+    for c in conn.execute(select(merge_conflict)):
+        k = (c.domain_key, c.path, frozenset(c.wiki_ids))
+        known[k] = known.get(k, False) or c.resolved_at is not None
     for (key, ids), entry in conflicts.items():
+        resolved = known.get((key[0], key[1], ids))
+        if resolved:  # decided already (see emw conflicts): not raised again
+            continue
         record = {"domain_key": key[0], "path": key[1], "wiki_ids": sorted(ids),
                   "sources": sorted(entry["sources"]), "detail": {"listings": entry["listings"]}}
         result.conflicts.append(record)
-        if (key[0], key[1], ids) in open_conflicts:
+        if resolved is not None:  # open already
             continue
         conn.execute(insert(merge_conflict).values(**record))
         result.conflicts_new += 1

@@ -11,7 +11,12 @@ records each result in its own transaction:
   Status ``private``, reason the API's error code; not a failure.
 * ``redirected``: the wiki answered, but from its farm's home wiki: a subdomain
   that now redirects to the parent domain, whose location another wiki holds
-  (as ShoutWiki does for closed wikis). Status ``defunct`` at once.
+  (as ShoutWiki does for closed wikis), or to one of ``farm_hubs`` (Fandom's
+  Community Central). Status ``defunct`` at once.
+* ``merged``: the wiki answered at the API of another wiki that holds the
+  location it reports: it is that wiki's second address (a renamed Fandom
+  wiki, a Miraheze wiki moved to its own domain). It is merged into that wiki
+  (:func:`.conflicts.merge_wikis`) and its own history deleted.
 * ``failed``: counted. After ``defunct_after_failures`` in a row the wiki is
   ``defunct``; before that ``unreachable``, retried after ``retry_delays_days``.
   Defunct wikis are still rechecked every ``defunct_recheck_days``.
@@ -38,6 +43,7 @@ from sqlalchemy import Connection, Engine, func, insert, select, text, update
 
 from . import db
 from .config import Settings
+from .conflicts import merge_wikis, same_wiki_as
 from .discovery import base_url, edituri_api_url, guessed_api_urls, scheme_of
 from .domains import InvalidDomain, locate
 from .fetcher import FetchFailure, WikiFetcher
@@ -72,7 +78,7 @@ class WikiTask:
 @dataclass
 class CheckResult:
     wiki_id: int
-    outcome: str  # ok | private | failed | skipped; recording may turn ok into redirected
+    outcome: str  # ok | private | failed | skipped; recording may turn ok into redirected or merged
     checked_at: datetime
     duration_ms: int
     api_url: str | None = None
@@ -421,8 +427,18 @@ def record_result(
     component_ids = [components.get(c.key) for c in result.info.components] if result.outcome == "ok" else []
     with engine.begin() as conn:
         outcome, detail = result.outcome, result.detail
-        if outcome == "ok" and (home := farm_home(conn, task.id, result.api_url)):
+        if outcome == "ok" and (home := farm_home(conn, task.id, result.api_url, settings.farm_hubs)):
             outcome, detail = "redirected", f"redirects to {home}"
+        elif outcome == "ok" and (twin := same_wiki_as(
+                conn, task.id, result.api_url, [result.info.location_url, result.api_url])):
+            # A second address of a wiki we already have: fold this one into it.
+            if not conn.execute(update(wiki).where(wiki.c.id == task.id, wiki.c.lease_owner == owner)
+                                .values(lease_owner=None)).rowcount:
+                conn.rollback()
+                log.warning("Lost the lease on wiki %d; result not recorded", task.id)
+                return Recorded(False)
+            merge_wikis(conn, twin, task.id, f"same wiki: both answer at {result.api_url}")
+            return Recorded(True, "merged")
         conn.execute(insert(check_log).values(
             wiki_id=task.id, checked_at=now, outcome=outcome, http_status=result.http_status,
             error_class=result.error_class, duration_ms=result.duration_ms, api_url=result.api_url,
@@ -478,11 +494,12 @@ def record_result(
     )
 
 
-def farm_home(conn: Connection, wiki_id: int, api_url: str | None) -> str | None:
-    """``api_url`` if it is not the wiki's own but its farm's home: a parent domain of
-    the wiki's own domains (``x.shoutwiki.com`` answering from ``www.shoutwiki.com``)
-    whose location another wiki holds. A wiki that moved to its bare domain, which no
-    other wiki holds, is not caught."""
+def farm_home(conn: Connection, wiki_id: int, api_url: str | None, hubs: tuple[str, ...] = ()) -> str | None:
+    """``api_url`` if it is not the wiki's own but its farm's home: one of ``hubs``
+    (``community.fandom.com``, where Fandom sends closed wikis), or a parent domain
+    of the wiki's own domains (``x.shoutwiki.com`` answering from
+    ``www.shoutwiki.com``) whose location another wiki holds. A wiki that moved to
+    its bare domain, which no other wiki holds, is not caught."""
     if not api_url:
         return None
     try:
@@ -490,7 +507,11 @@ def farm_home(conn: Connection, wiki_id: int, api_url: str | None) -> str | None
     except InvalidDomain:
         return None
     own = set(conn.execute(select(wiki_domain.c.domain_key).where(wiki_domain.c.wiki_id == wiki_id)).scalars())
-    if key[0] in own or not any(k.endswith("." + key[0]) for k in own):
+    if key[0] in own:
+        return None
+    if key[0] in hubs:
+        return api_url
+    if not any(k.endswith("." + key[0]) for k in own):
         return None
     held = conn.execute(select(wiki_domain.c.wiki_id).where(
         wiki_domain.c.domain_key == key[0], wiki_domain.c.path == key[1], wiki_domain.c.wiki_id != wiki_id,
