@@ -237,6 +237,29 @@ def test_default_retries_are_weekly(engine):
         make_due(engine, wid)
 
 
+def test_fandom_404_is_defunct_at_once(engine):
+    # Fandom answers 404 for a closed wiki; elsewhere a 404 is one failure of three.
+    web = Web()
+    closed = add_wiki(engine, Listing("wikiapiary", "1", api_url="https://closed.fandom.com/api.php"))
+    lang = add_wiki(engine, Listing("wikiapiary", "2", api_url="https://open.fandom.com/de/api.php"))
+    other = add_wiki(engine, Listing("wikiapiary", "3", api_url="https://elsewhere.example/w/api.php"))
+    s = check(engine, web)
+    assert sorted(s.newly_defunct) == sorted([closed, lang])
+    for wid in (closed, lang):
+        w = wiki(engine, wid)
+        assert (w.status, w.consecutive_failures) == ("defunct", 1)
+        assert w.next_check_at - w.last_checked_at > timedelta(days=80)
+    assert wiki(engine, other).status == "unreachable"
+
+
+def test_fandom_server_error_is_not_gone(engine):
+    web = Web()
+    web.routes["https://down.fandom.com/api.php"] = httpx.Response(500, text="broken")
+    wid = add_wiki(engine, Listing("wikiapiary", "1", api_url="https://down.fandom.com/api.php"))
+    check(engine, web)
+    assert wiki(engine, wid).status == "unreachable"
+
+
 def test_private_wiki_is_private_not_failing(engine):
     web = Web()
     web.routes["https://private.example/w/api.php"] = {"error": {"code": "readapidenied", "info": "login"}}

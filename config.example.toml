@@ -30,6 +30,8 @@ exclude_domains = []
 
 # Hosts where farms send their closed wikis: a wiki answering from one is defunct.
 farm_hubs = ["community.fandom.com"]
+# Domains where a 404 or 410 means the wiki was closed: defunct at once, not after 3 failures.
+gone_on_404 = ["fandom.com", "wikia.com", "wikia.org"]
 
 # --- emw check ---
 check_concurrency = 50        # requests in flight at once
