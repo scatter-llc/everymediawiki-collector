@@ -13,6 +13,10 @@
     emw conflicts keep-separate ID ...     close conflicts between different wikis
 
     emw report [--since 7d] [--json]       registry and run summary
+
+    emw librarybase import-components FILE  load extension/skin items (JSON list)
+    emw librarybase match [--dry-run]      link existing wiki items to wikis
+    emw librarybase export [--dry-run] [--limit N] [--wiki ID ...] [--no-create]
     emw maintain [--dry-run]               partitions ahead; prune old check_log months
 """
 
@@ -88,6 +92,20 @@ def build_parser() -> argparse.ArgumentParser:
     maintain.add_argument("--dry-run", action="store_true", help="only say what would be dropped")
     maintain.add_argument("--retention-months", type=int, metavar="N",
                           help="keep this many months of check_log (default from config)")
+
+    lb = commands.add_parser("librarybase", help="write the registry to Librarybase")
+    lb_cmd = lb.add_subparsers(dest="lb_command", metavar="ACTION", required=True)
+    imp = lb_cmd.add_parser("import-components", help="load extension and skin items")
+    imp.add_argument("file", type=Path, metavar="FILE",
+                     help="JSON list of {qid, kind, page, names}")
+    lbm = lb_cmd.add_parser("match", help="link existing wiki items (P19 = wiki) to the collector's wikis")
+    lbm.add_argument("--dry-run", action="store_true", help="only say what would be linked")
+    lbe = lb_cmd.add_parser("export", help="write wikis' statements to their items; create items for online wikis")
+    lbe.add_argument("--dry-run", action="store_true", help="read only: say what would be written")
+    lbe.add_argument("--limit", type=int, metavar="N", help="stop after N items created or edited")
+    lbe.add_argument("--wiki", type=int, nargs="+", metavar="ID", help="these wikis only")
+    lbe.add_argument("--no-create", action="store_true", help="only update items that exist")
+    lbe.add_argument("--force", action="store_true", help="read every item, even if nothing changed since the last export")
 
     cap = sources_cmd.add_parser("capture", help="save raw source pages as JSON files")
     cap.add_argument("names", **names)
@@ -268,6 +286,55 @@ def cmd_maintain(args, settings: Settings) -> int:
     return 0
 
 
+def cmd_librarybase(args, settings: Settings) -> int:
+    from .librarybase import components
+    from .librarybase.client import LibrarybaseClient
+    from .librarybase.export import export, match
+
+    engine = _engine(settings)
+    if not _schema_ready(engine):
+        return 2
+    if args.lb_command == "import-components":
+        n = components.import_map(engine, components.read_entries(args.file))
+        print(f"librarybase: {n} component key(s) added")
+        return 0
+    with LibrarybaseClient(settings.user_agent, settings.librarybase_api,
+                           edit_interval=settings.librarybase_edit_interval) as client:
+        if args.lb_command == "match":
+            r = match(engine, client, dry_run=args.dry_run)
+            verb = "would link" if args.dry_run else "linked"
+            print(f"match: {r.items} wiki item(s), {r.already} already linked; {verb} {len(r.matched)} "
+                  f"({', '.join(f'{n} by {p}' for p, n in r.by.most_common()) or 'none'}); "
+                  f"{len(r.unmatched)} unmatched, {len(r.ambiguous)} ambiguous, {len(r.taken)} duplicate")
+            for qid, wikis in r.ambiguous[:20]:
+                print(f"  ambiguous: {qid} points at wikis {wikis}")
+            for qid, wid in r.taken[:20]:
+                print(f"  duplicate: {qid} points at wiki {wid}, which another item describes")
+            if r.unmatched:
+                print(f"  unmatched: {', '.join(r.unmatched[:30])}" + (" ..." if len(r.unmatched) > 30 else ""))
+            return 0
+        if not args.dry_run:
+            client.login(*settings.librarybase_login())
+        r = export(engine, client, wiki_ids=args.wiki, limit=args.limit, create=not args.no_create,
+                   dry_run=args.dry_run, force=args.force)
+    verb = "would create" if args.dry_run else "created"
+    print(f"export: {r.wikis} wiki(s) read; {verb} {len(r.created)}, "
+          f"{'would update' if args.dry_run else 'updated'} {r.updated}, {r.unchanged} unchanged, "
+          f"{r.skipped_same} skipped (no change since last export); {len(r.errors)} error(s)")
+    if r.changes:
+        print("  changes: " + ", ".join(f"{k} {n}" for k, n in sorted(r.changes.items())))
+    for wid, qids in r.duplicates[:20]:
+        print(f"  wiki {wid} has several items {qids}: merge them on Librarybase")
+    if r.match:
+        print(f"  match: {'would link' if args.dry_run else 'linked'} {len(r.match.matched)} existing item(s) first; "
+              f"{len(r.match.ambiguous)} ambiguous")
+    for wid in r.blocked[:20]:
+        print(f"  wiki {wid} not created: an existing item points at it and at other wikis")
+    for wid, err in r.errors[:20]:
+        print(f"  wiki {wid}: {err}", file=sys.stderr)
+    return 1 if r.errors else 0
+
+
 def cmd_sources_merge(settings: Settings) -> int:
     engine = _engine(settings)
     if not _schema_ready(engine):
@@ -337,6 +404,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_report(args, settings)
         if args.command == "maintain":
             return cmd_maintain(args, settings)
+        if args.command == "librarybase":
+            return cmd_librarybase(args, settings)
         if args.command == "sources":
             if args.sources_command == "list":
                 return cmd_sources_list()

@@ -50,6 +50,13 @@ defunct_recheck_days = 90.0   # defunct wikis are still rechecked, rarely
 # --- emw maintain ---
 check_log_retention_months = 13   # older check_log months are dropped; statistics are kept
 
+# --- emw librarybase ---
+# The bot password comes from the environment, never this file:
+#   EMW_LIBRARYBASE_USER="User@BotName"   (quote it: bot names may have spaces)
+#   EMW_LIBRARYBASE_PASSWORD=...
+librarybase_api = "https://librarybase.org/w/api.php"
+librarybase_edit_interval = 1.0   # seconds between edits; at least 1
+
 # Slower paces for particular sources, by name (see `emw sources list`). Built in:
 # wikiapiary = 10.0, since WikiApiary refuses most requests at 1 s. Entries here
 # override that; sources not listed use source_request_interval. A TOML table

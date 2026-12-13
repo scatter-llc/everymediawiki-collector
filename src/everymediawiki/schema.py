@@ -150,6 +150,26 @@ check_log = Table(
     Column("detail", Text),
 )
 
+lb_item = Table(
+    "lb_item",
+    metadata,
+    Column("qid", Text, primary_key=True),
+    Column("wiki_id", BigInteger, ForeignKey("wiki.id")),
+    Column("matched_by", Text, nullable=False),
+    Column("created_at", TZ, nullable=False),
+    Column("exported_at", TZ),
+    Column("exported_hash", Text),
+    Column("revision", BigInteger),
+)
+
+lb_component = Table(
+    "lb_component",
+    metadata,
+    Column("key", Text, primary_key=True),
+    Column("qid", Text, nullable=False),
+    Column("kind", Text, nullable=False),
+)
+
 source_sync = Table(
     "source_sync",
     metadata,

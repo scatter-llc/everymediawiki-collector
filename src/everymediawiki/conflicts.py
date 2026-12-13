@@ -34,14 +34,14 @@ from .config import Settings
 from .domains import InvalidDomain, locate
 from .merge import lock_locations
 from .schema import (
-    check_log, merge_conflict, source_listing, statistics, wiki, wiki_component, wiki_domain, wiki_fact,
+    check_log, lb_item, merge_conflict, source_listing, statistics, wiki, wiki_component, wiki_domain, wiki_fact,
 )
 
 log = logging.getLogger(__name__)
 
 
 def merge_wikis(conn: Connection, keep: int, drop: int, reason: str) -> None:
-    """Fold wiki ``drop`` into ``keep``: its locations and listings move over, the
+    """Fold wiki ``drop`` into ``keep``: its locations, listings and Librarybase items move over, the
     rest of it (checks, facts, components, statistics) is deleted with it.
 
     Open conflicts naming ``drop`` name ``keep`` instead; those left with one wiki
@@ -59,6 +59,9 @@ def merge_wikis(conn: Connection, keep: int, drop: int, reason: str) -> None:
     conn.execute(update(source_listing).where(source_listing.c.wiki_id == drop).values(wiki_id=keep))
     for table in (check_log, statistics, wiki_fact, wiki_component):
         conn.execute(delete(table).where(table.c.wiki_id == drop))
+    # Librarybase items of either wiki now describe ``keep``; export it afresh.
+    conn.execute(update(lb_item).where(lb_item.c.wiki_id.in_([keep, drop]))
+                 .values(wiki_id=keep, exported_hash=None))
     conn.execute(text("""
         UPDATE merge_conflict SET wiki_ids = ARRAY(
             SELECT DISTINCT unnest(array_replace(wiki_ids, CAST(:drop AS bigint), CAST(:keep AS bigint))) ORDER BY 1)

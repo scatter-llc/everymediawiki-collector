@@ -30,6 +30,8 @@ about four seconds each at one request per second)."""
 ENV_DATABASE_URL = "EMW_DATABASE_URL"
 ENV_CONFIG = "EMW_CONFIG"
 ENV_CONTACT_EMAIL = "EMW_CONTACT_EMAIL"
+ENV_LIBRARYBASE_USER = "EMW_LIBRARYBASE_USER"
+ENV_LIBRARYBASE_PASSWORD = "EMW_LIBRARYBASE_PASSWORD"
 
 _EMAIL_FORBIDDEN = set("()<>;,\"\\") | {" ", "\t", "\r", "\n"}
 
@@ -88,7 +90,14 @@ class Settings:
     check_log_retention_months: int = 13
     """``emw maintain`` drops ``check_log`` months older than this. ``statistics`` is never pruned."""
 
+    # --- emw librarybase ---
+    librarybase_api: str = "https://librarybase.org/w/api.php"
+    librarybase_edit_interval: float = 1.0
+    """Seconds between edits to Librarybase (the plan's floor is 1)."""
+
     def __post_init__(self) -> None:
+        if self.librarybase_edit_interval < 1.0:
+            raise ConfigError("librarybase_edit_interval must be at least 1 second")
         if self.farm_pending is not None and (
             isinstance(self.farm_pending, bool) or not isinstance(self.farm_pending, int) or self.farm_pending < 1
         ):
@@ -131,6 +140,16 @@ class Settings:
         if self.contact_email:
             contact += f"; {self.contact_email}"
         return f"EveryMediaWikiBot/{__version__} ({contact})"
+
+    def librarybase_login(self) -> tuple[str, str]:
+        """The bot password from the environment; never from the config file."""
+        user = os.environ.get(ENV_LIBRARYBASE_USER, "").strip()
+        password = os.environ.get(ENV_LIBRARYBASE_PASSWORD, "")
+        if not user or not password:
+            raise ConfigError(
+                f"Set {ENV_LIBRARYBASE_USER} (User@BotName) and {ENV_LIBRARYBASE_PASSWORD} to write to Librarybase"
+            )
+        return user, password
 
     def require_database_url(self) -> str:
         if not self.database_url:
