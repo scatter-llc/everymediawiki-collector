@@ -121,12 +121,22 @@ def _selected(parser: argparse.ArgumentParser, names: list[str]) -> list:
     return [SOURCES[n] for n in (names or SOURCES)]
 
 
+SOURCE_RETRIES = 8
+
+
 def _client(settings: Settings, source: str) -> PoliteClient:
-    """A client paced for ``source``: each source gets its own, so a slow one doesn't slow the rest."""
+    """A client paced for ``source``: each source gets its own, so a slow one doesn't slow the rest.
+
+    Backoff starts at the source's own interval and doubles to the 300 s cap, with
+    SOURCE_RETRIES retries: at 10 s a source can refuse for about twenty minutes
+    before a sync gives up, and a resumed sync starts again from the page it lost."""
+    interval = settings.source_interval(source)
     return PoliteClient(
         settings.user_agent,
-        min_interval=settings.source_interval(source),
+        min_interval=interval,
         timeout=settings.http_timeout,
+        backoff_base=max(2.0, interval),
+        max_retries=SOURCE_RETRIES,
     )
 
 
