@@ -199,6 +199,45 @@ emw conflicts apply                 # settle what the rules settle
 emw conflicts keep-separate 12 15   # close these as different wikis
 ```
 
+## Librarybase export
+
+`emw librarybase` writes the registry to [Librarybase](https://librarybase.org)
+as one item per wiki. It logs in with a bot password from the environment
+(quote the user name: bot names may contain spaces):
+
+```bash
+export EMW_LIBRARYBASE_USER="User@BotName" EMW_LIBRARYBASE_PASSWORD=...
+emw librarybase import-components map.json   # once: extension and skin items
+emw librarybase export --dry-run             # read only: what would be written
+emw librarybase export --wiki 244 581        # these wikis only
+emw librarybase export --limit 100           # stop after 100 items created or edited
+emw librarybase match --dry-run              # which existing items would be linked
+```
+
+`export` first links existing wiki items (P19 = Q414 plus a host, family,
+database code or domain) to wikis by domain (P72), site address (P41),
+exact match (P1) or database code (P34, within its host); then it brings each
+linked item up to date and creates an item for every online wiki without one.
+A wiki an existing item can't be told apart from is not created. A wiki left
+with two items (two wikis merged after both were exported) is reported and
+skipped until the items are merged on Librarybase.
+
+Each item gets: English label (the site name) and description
+(`MediaWiki wiki at <location>`); P19 item type; P72 every location the wiki
+reported or its farm lists; P73 API; P41 site; P35 title in the wiki's
+language; P37 host; P34 database name (Wikimedia, Miraheze); P74 availability
+with start and end times; P75 MediaWiki version; P76/P78 extensions and skins
+with P77 version and an end time when removed; P1 links to Wikidata, Wikibase
+World and Miraheze Communities; P24 Internet Archive dump. Each statement cites
+its dataset (P22) and when it was retrieved (P65).
+
+The export is additive: it never removes anything, and it changes only
+statements that cite its own datasets, so values others entered are left as
+they are. `unreachable` is not written: it is usually a passing failure. A
+wiki whose statements haven't changed since the last export is skipped without
+reading its item; one whose item already says it all gets no edit. Edits are at
+least `librarybase_edit_interval` seconds apart (default 1) and use `maxlag`.
+
 ## Reports
 
 ```bash
