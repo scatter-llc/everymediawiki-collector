@@ -316,7 +316,7 @@ def cmd_librarybase(args, settings: Settings) -> int:
         if not args.dry_run:
             client.login(*settings.librarybase_login())
         r = export(engine, client, wiki_ids=args.wiki, limit=args.limit, create=not args.no_create,
-                   dry_run=args.dry_run)
+                   dry_run=args.dry_run, force=args.force)
     verb = "would create" if args.dry_run else "created"
     print(f"export: {r.wikis} wiki(s) read; {verb} {len(r.created)}, "
           f"{'would update' if args.dry_run else 'updated'} {r.updated}, {r.unchanged} unchanged, "

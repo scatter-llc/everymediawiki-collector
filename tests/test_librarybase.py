@@ -127,10 +127,12 @@ def test_locations_others_name_are_left_out_when_the_wiki_reports_its_own():
          "last_seen": T0},
         {"domain": "wikipedia.org", "domain_key": "wikipedia.org", "path": "", "learned_from": "wikidata",
          "last_seen": T0},
-    ], listings=[{"source": "wikidata", "source_id": "Q52#wikipedia.org", "last_seen": T0, "raw": {}}])
+    ], listings=[{"source": "wikidata", "source_id": "Q52", "last_seen": T0, "raw": {}},
+                 {"source": "wikidata", "source_id": "Q60#wikipedia.org", "last_seen": T0, "raw": {}}])
     s = by_prop(desired.build(rec, {}))
     assert [x.key for x in s[ids.DOMAIN_NAME]] == ["en.wikipedia.org"]
-    assert s[ids.EXACT_MATCH][0].value["value"] == "http://www.wikidata.org/entity/Q52"
+    # Q60 lists several websites: it is not an exact match for this one.
+    assert [x.value["value"] for x in s[ids.EXACT_MATCH]] == ["http://www.wikidata.org/entity/Q52"]
     linked = {"claims": {ids.EXACT_MATCH: [{"id": "x", "mainsnak": {
         "property": ids.EXACT_MATCH, "datavalue": string("http://www.wikidata.org/entity/Q328")}}]}}
     assert ids.EXACT_MATCH not in [c["mainsnak"]["property"] for c in diff(desired.build(rec, {}), linked).claims]

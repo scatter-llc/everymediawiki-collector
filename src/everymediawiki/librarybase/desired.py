@@ -197,9 +197,9 @@ def build(record: WikiRecord, component_map: Mapping[str, str],
         ref = (reference(ids.DATASETS[source], listing["last_seen"]),) if source in ids.DATASETS else ()
         if source in ID_LISTINGS:
             statements.append(Statement(ids.DATABASE_CODE, string(sid), references=ref))
-        elif source == "wikidata":
-            qid = sid.split("#", 1)[0]  # Q1#host: one of several websites of Q1
-            statements.append(Statement(ids.EXACT_MATCH, string(f"http://www.wikidata.org/entity/{qid}"),
+        elif source == "wikidata" and "#" not in sid:
+            # Q1#host is one of several websites of Q1: that item describes more than this wiki.
+            statements.append(Statement(ids.EXACT_MATCH, string(f"http://www.wikidata.org/entity/{sid}"),
                                         references=ref))
         elif source == "wikibase-world":
             statements.append(Statement(ids.EXACT_MATCH, string(f"https://wikibase.world/entity/{sid}"),
