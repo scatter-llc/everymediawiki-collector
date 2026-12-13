@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 from collections import Counter
 from collections.abc import Collection, Iterator
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import Engine, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
@@ -28,6 +29,12 @@ log = logging.getLogger(__name__)
 
 SUMMARY = "EveryMediaWiki: wiki export"
 BATCH = 50
+RECOVER_CHECKS = 4
+RECOVER_WAIT = 30.0
+"""After an uncertain create: how often, and how far apart, to look for the item it may have made."""
+RECOVER_SLACK = timedelta(minutes=2)
+"""Looked for from this long before the request, for clock skew between us and the server."""
+SAME_WIKI_PROPS = (ids.DOMAIN_NAME, ids.OFFICIAL_WEBSITE, ids.API_ENDPOINT)
 DBNAME_SOURCES = {ids.WIKIMEDIA_FOUNDATION: ("wikimedia",), ids.MIRAHEZE: ("miraheze",)}
 
 
@@ -323,9 +330,54 @@ def _create(engine, client, result, wid, want, dry_run) -> int:
     if dry_run:
         result.created.append((wid, "(new)"))
         return 1
-    qid, rev = client.edit_entity(None, edit.data(), base_revision=None, summary=SUMMARY)
+    for attempt in (1, 2):
+        since = datetime.now(UTC) - RECOVER_SLACK
+        try:
+            qid, rev = client.edit_entity(None, edit.data(), base_revision=None, summary=SUMMARY)
+            break
+        except LibrarybaseError as exc:
+            if exc.code != "uncertain":
+                raise
+            found = _find_creation(engine, client, want, since)
+            if found:
+                qid, rev = found
+                log.warning("Wiki %d: %s; it did save, as %s", wid, exc, qid)
+                break
+            if attempt == 2:
+                raise
+            log.warning("Wiki %d: %s; no item was made, so creating it again", wid, exc)
     with engine.begin() as conn:
         conn.execute(insert(lb_item).values(qid=qid, wiki_id=wid, matched_by="created",
                                             exported_hash=want.digest(), exported_at=func.now(), revision=rev))
     result.created.append((wid, qid))
     return 1
+
+
+def _find_creation(engine, client, want, since) -> tuple[str, int] | None:
+    """The item an uncertain create made, if it made one: an item this account created
+    since the request that no wiki has yet and that names this wiki's domain, website
+    or API endpoint. None once RECOVER_CHECKS looks find nothing; an error if several fit."""
+    for check in range(RECOVER_CHECKS):
+        if check:
+            client.wait(RECOVER_WAIT)
+        made = client.creations_since(since)
+        if not made:
+            continue
+        with engine.connect() as conn:
+            known = set(conn.execute(select(lb_item.c.qid).where(lb_item.c.qid.in_(made))).scalars())
+        fits = [(q, e) for q, e in client.entities(q for q in made if q not in known)
+                if e is not None and _same_wiki(e, want)]
+        if len(fits) > 1:
+            raise LibrarybaseError(f"An uncertain create left several items for one wiki: "
+                                   f"{', '.join(q for q, _ in fits)}", "uncertain")
+        if fits:
+            qid, entity = fits[0]
+            return qid, int(entity["lastrevid"])
+    return None
+
+
+def _same_wiki(entity: dict, want: desired.WikiExport) -> bool:
+    ours = {(s.prop, s.key) for s in want.statements if s.prop in SAME_WIKI_PROPS}
+    theirs = {(p, value_key(claim_value(c))) for p in SAME_WIKI_PROPS
+              for c in entity.get("claims", {}).get(p, [])}
+    return bool(ours & theirs)

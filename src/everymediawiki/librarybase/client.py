@@ -12,6 +12,7 @@ import logging
 import random
 import time
 from collections.abc import Callable, Iterable, Iterator, Mapping
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -189,6 +190,17 @@ class LibrarybaseClient:
             log.warning("Search %r stopped at %d results (the search's limit): some items were missed",
                         query, len(out))
         return out
+
+    def creations_since(self, since: datetime, namespace: int = 120) -> list[str]:
+        """Items this account created at or after ``since`` (UTC), newest first."""
+        if self.user is None:
+            raise LibrarybaseError("Not logged in")
+        body = self.get(action="query", list="usercontribs", ucuser=self.user, ucnamespace=namespace,
+                        ucshow="new", ucend=since.strftime("%Y-%m-%dT%H:%M:%SZ"), uclimit=50, ucprop="title")
+        return [c["title"].rsplit(":", 1)[-1] for c in body["query"]["usercontribs"]]
+
+    def wait(self, seconds: float) -> None:
+        self._sleep(seconds)
 
     def monolingual_languages(self) -> set[str]:
         body = self.get(action="query", meta="wbcontentlanguages", wbclcontext="monolingualtext")

@@ -230,6 +230,9 @@ class FakeLibrarybase:
         self.ids = itertools.count(1000)
         self.edits: list[dict] = []
         self.conflict_next = False
+        self.created: list[str] = []
+        self.timeouts: list[str] = []
+        """What the next creates do instead of answering: "saved" (time out after saving) or "lost"."""
 
     def add(self, qid, data):
         e = entity_from(data, qid)
@@ -256,6 +259,9 @@ class FakeLibrarybase:
         if action == "query" and params.get("list") == "search":
             return httpx.Response(200, json={"query": {"search": [
                 {"title": f"Item:{q}"} for q in self.search(params["srsearch"])]}})
+        if action == "query" and params.get("list") == "usercontribs":
+            return httpx.Response(200, json={"query": {"usercontribs": [
+                {"title": f"Item:{q}"} for q in reversed(self.created)]}})
         if action == "wbgetentities":
             return httpx.Response(200, json={"entities": {
                 q: copy.deepcopy(self.entities.get(q, {"id": q, "missing": ""})) for q in params["ids"].split("|")}})
@@ -266,7 +272,13 @@ class FakeLibrarybase:
             data = json.loads(params["data"])
             self.edits.append({"id": params.get("id"), "data": data})
             if "new" in params:
+                outcome = self.timeouts.pop(0) if self.timeouts else None
+                if outcome == "lost":
+                    raise httpx.ReadTimeout("slow", request=request)
                 e = self.add(f"Q{next(self.ids)}", data)
+                self.created.append(e["id"])
+                if outcome == "saved":
+                    raise httpx.ReadTimeout("slow", request=request)
             else:
                 e = self.entities[params["id"]]
                 e["lastrevid"] += 1
@@ -404,6 +416,55 @@ def test_merged_wikis_keep_their_items(engine):
         rows = conn.execute(select(schema.lb_item.c.qid, schema.lb_item.c.wiki_id,
                                    schema.lb_item.c.exported_hash).order_by("qid")).all()
     assert rows == [("Q1", a, None), ("Q2", a, None)]
+
+
+@pytest.mark.postgres
+def test_uncertain_create_that_saved_is_recorded_not_repeated(engine, lb):
+    fake, client = lb
+    wid = add_wiki(engine, Listing("wikiapiary", "1", site_url="https://ex.example"))
+    fake.timeouts = ["saved"]
+    r = export(engine, client)
+    assert not r.errors and len(fake.created) == 1
+    assert r.created == [(wid, fake.created[0])]
+    r = export(engine, client)
+    assert r.skipped_same == 1 and len(fake.created) == 1
+
+
+@pytest.mark.postgres
+def test_uncertain_create_that_did_not_save_is_tried_once_more(engine, lb):
+    fake, client = lb
+    wid = add_wiki(engine, Listing("wikiapiary", "1", site_url="https://ex.example"))
+    fake.timeouts = ["lost"]
+    r = export(engine, client)
+    assert not r.errors and r.created == [(wid, fake.created[0])] and len(fake.created) == 1
+
+    other = add_wiki(engine, Listing("wikiapiary", "2", site_url="https://two.example"))
+    fake.timeouts = ["lost", "lost"]
+    with pytest.raises(LibrarybaseError) as exc:
+        export(engine, client)
+    assert exc.value.code == "uncertain" and len(fake.created) == 1
+    assert other not in [w for w, _ in r.created]
+
+
+@pytest.mark.postgres
+def test_uncertain_create_stops_when_several_items_fit(engine, lb):
+    fake, client = lb
+    add_wiki(engine, Listing("wikiapiary", "1", site_url="https://ex.example"))
+    fake.timeouts = ["saved"]
+    # An earlier item for the same wiki that the database never heard of.
+    fake.created.append(fake.add("Q999", {"claims": [
+        Statement(ids.OFFICIAL_WEBSITE, string("https://ex.example/")).claim()]})["id"])
+    with pytest.raises(LibrarybaseError) as exc:
+        export(engine, client)
+    assert "several items" in str(exc.value)
+
+
+def test_exported_strings_lose_stray_whitespace():
+    assert string(" a\tb\n c ")["value"] == "a b c"
+    blank = desired.build(record(site_name="      ", facts={"sitename": " \t ", "lang": "en"}), EXT_MAP)
+    assert blank.label is None and ids.TITLE not in by_prop(blank)
+    spaced = desired.build(record(facts={"sitename": "X\n Wiki ", "lang": "en"}), EXT_MAP)
+    assert spaced.label == "X Wiki" and by_prop(spaced)[ids.TITLE][0].value["value"]["text"] == "X Wiki"
 
 
 def test_client_gives_up_on_uncertain_create():

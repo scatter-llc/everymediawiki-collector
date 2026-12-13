@@ -19,7 +19,7 @@ from sqlalchemy import Connection, select
 
 from ..schema import component, source_listing, wiki, wiki_component, wiki_domain, wiki_fact
 from . import components, ids
-from .wb import ComponentUse, Statement, day, item, reference, string, text
+from .wb import ComponentUse, Statement, clean, day, item, reference, string, text
 
 LABEL_MAX = 250
 FACTS = ("sitename", "lang", "server", "mw_version")
@@ -178,7 +178,7 @@ def build(record: WikiRecord, component_map: Mapping[str, str],
             statements.append(Statement(ids.API_ENDPOINT, string(record.api_url), references=checked))
         if url := website(record):
             statements.append(Statement(ids.OFFICIAL_WEBSITE, string(url), references=checked))
-        name = record.facts.get("sitename") or record.site_name
+        name = _name(record)
         if name:
             lang = str(record.facts.get("lang") or "und")
             if languages is not None and lang not in languages:
@@ -220,11 +220,11 @@ def build(record: WikiRecord, component_map: Mapping[str, str],
 
     statements = _dedupe(statements)
     uses = component_uses(record, component_map, checked)
-    name = record.facts.get("sitename") or record.site_name
+    name = _name(record)
     where = primary_location(record) or f"wiki {record.id}"
     return WikiExport(
         wiki_id=record.id,
-        label=name.strip()[:LABEL_MAX] if isinstance(name, str) and name.strip() else None,
+        label=name[:LABEL_MAX].rstrip() if name else None,
         description=f"MediaWiki wiki at {where}",
         statements=statements,
         uses=uses,
@@ -250,6 +250,14 @@ def component_uses(record: WikiRecord, component_map: Mapping[str, str], refs) -
     uses += [ComponentUse(p, q, None, when, refs) for (p, q), when in ended.items() if (p, q) not in current]
     uses.sort(key=lambda u: (u.prop, int(u.qid[1:])))
     return uses
+
+
+def _name(record: WikiRecord) -> str | None:
+    """The wiki's name with its whitespace folded, or None when nothing is left."""
+    for name in (record.facts.get("sitename"), record.site_name):
+        if isinstance(name, str) and clean(name):
+            return clean(name)
+    return None
 
 
 def _seen(record: WikiRecord, dataset: str) -> datetime | None:

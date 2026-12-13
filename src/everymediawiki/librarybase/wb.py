@@ -8,6 +8,7 @@ its JSON and sending it back with its id.
 from __future__ import annotations
 
 import copy
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -21,17 +22,24 @@ Snaks = tuple[tuple[str, DataValue], ...]
 
 # --- values ---
 
+_SPACE = re.compile(r"\s+")
+
+
+def clean(value: str) -> str:
+    """Wikibase refuses strings with tabs, line breaks or edge whitespace: fold every run into one space."""
+    return _SPACE.sub(" ", value).strip()
+
 def item(qid: str) -> DataValue:
     return {"type": "wikibase-entityid", "value": {"entity-type": "item", "numeric-id": int(qid[1:]), "id": qid}}
 
 
 def string(value: str) -> DataValue:
     """A string, external-id or URL value: all three are strings in JSON."""
-    return {"type": "string", "value": value}
+    return {"type": "string", "value": clean(value)}
 
 
 def text(value: str, language: str) -> DataValue:
-    return {"type": "monolingualtext", "value": {"text": value, "language": language}}
+    return {"type": "monolingualtext", "value": {"text": clean(value), "language": language}}
 
 
 def day(when: datetime) -> DataValue:
