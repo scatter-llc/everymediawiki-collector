@@ -418,3 +418,20 @@ def test_client_gives_up_on_uncertain_create():
         client.edit_entity(None, {}, base_revision=None, summary="s")
     assert exc.value.code == "uncertain"
     assert EditConflict.__mro__[1] is LibrarybaseError
+
+
+def test_entities_halve_a_batch_the_server_runs_out_of_memory_on():
+    seen = []
+
+    def handler(request):
+        asked = request.url.params["ids"].split("|")
+        seen.append(len(asked))
+        if len(asked) > 3:
+            return httpx.Response(200, text="<br />\n<b>Fatal error</b>:  Allowed memory size of 104857600 bytes")
+        return httpx.Response(200, json={"entities": {q: {"id": q, "claims": {}} for q in asked}})
+
+    client = LibrarybaseClient("t", "https://lb.test/w/api.php", transport=httpx.MockTransport(handler),
+                               sleep=lambda s: None)
+    got = [q for q, e in client.entities([f"Q{i}" for i in range(1, 11)]) if e]
+    assert got == [f"Q{i}" for i in range(1, 11)]
+    assert seen == [10, 5, 2, 3, 5, 2, 3]  # halved until the server copes

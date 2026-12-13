@@ -23,6 +23,7 @@ log = logging.getLogger(__name__)
 DEFAULT_API = "https://librarybase.org/w/api.php"
 RETRY_ERRORS = frozenset({"maxlag", "ratelimited", "failed-save", "readonly"})
 BATCH = 50
+ENTITY_BATCH = 10
 SEARCH_CAP = 10_000
 """CirrusSearch pages no further than this."""
 
@@ -121,7 +122,16 @@ class LibrarybaseClient:
                 continue
             if r.status_code >= 400:
                 raise LibrarybaseError(f"HTTP {r.status_code} from Librarybase")
-            body = r.json()
+            try:
+                body = r.json()
+            except ValueError:
+                if "Allowed memory size" in r.text[:500]:
+                    raise LibrarybaseError("Librarybase ran out of memory answering", "toolarge") from None
+                # An HTML error page from a proxy, or a cut-off answer: passing.
+                last = f"not JSON (HTTP {r.status_code}): {r.text[:120]!r}"
+                if "new" in params:
+                    raise LibrarybaseError(f"Creating an item failed uncertainly: {last}", "uncertain") from None
+                continue
             error = body.get("error") if isinstance(body, dict) else None
             if error:
                 code = error.get("code", "")
@@ -142,15 +152,28 @@ class LibrarybaseClient:
     # --- reading ---
 
     def entities(self, qids: Iterable[str]) -> Iterator[tuple[str, dict | None]]:
-        """(qid, entity JSON), or (qid, None) for one that doesn't exist."""
+        """(qid, entity JSON), or (qid, None) for one that doesn't exist.
+
+        Wiki items with a hundred extension statements are large: they are read
+        ENTITY_BATCH at a time, and a batch the server runs out of memory on is halved."""
         qids = list(dict.fromkeys(qids))
-        for i in range(0, len(qids), BATCH):
-            batch = qids[i:i + BATCH]
+        for i in range(0, len(qids), ENTITY_BATCH):
+            yield from self._entities(qids[i:i + ENTITY_BATCH])
+
+    def _entities(self, batch: list[str]) -> Iterator[tuple[str, dict | None]]:
+        try:
             found = self.get(action="wbgetentities", ids="|".join(batch),
                              props="info|labels|descriptions|claims", languages="en")["entities"]
-            for q in batch:
-                e = found.get(q)
-                yield q, None if e is None or "missing" in e else e
+        except LibrarybaseError as exc:
+            if exc.code != "toolarge" or len(batch) == 1:
+                raise
+            half = len(batch) // 2
+            yield from self._entities(batch[:half])
+            yield from self._entities(batch[half:])
+            return
+        for q in batch:
+            e = found.get(q)
+            yield q, None if e is None or "missing" in e else e
 
     def search(self, query: str, namespace: int = 120) -> list[str]:
         """Item ids matching a CirrusSearch query such as ``haswbstatement:P19=Q414``.
