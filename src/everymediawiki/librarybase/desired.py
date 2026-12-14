@@ -15,6 +15,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
+from urllib.parse import urlsplit
+
 from sqlalchemy import Connection, select
 
 from ..schema import component, source_listing, wiki, wiki_component, wiki_domain, wiki_fact
@@ -147,7 +149,10 @@ def website(record: WikiRecord) -> str | None:
     if server.startswith("//"):
         server = "https:" + server
     server = server.rstrip("/")
-    host = server.split("//", 1)[-1].split("/", 1)[0].lower()
+    parts = urlsplit(server)
+    if parts.scheme not in ("http", "https") or not parts.hostname or " " in server:
+        return None  # a misconfigured $wgServer, such as "True"
+    host = parts.hostname
     for d in record.domains:
         if d["domain"] == host and d["path"]:
             return server + d["path"]
