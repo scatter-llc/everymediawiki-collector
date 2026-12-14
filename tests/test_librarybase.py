@@ -459,6 +459,14 @@ def test_uncertain_create_stops_when_several_items_fit(engine, lb):
     assert "several items" in str(exc.value)
 
 
+def test_a_server_that_is_not_a_url_gives_no_website():
+    for server in ("True", "1", "http://", "ftp://x.example"):
+        want = desired.build(record(facts={"sitename": "X", "lang": "en", "server": server}), EXT_MAP)
+        assert ids.OFFICIAL_WEBSITE not in by_prop(want), server
+    want = desired.build(record(facts={"sitename": "X", "lang": "en", "server": "//WWW.X.example"}), EXT_MAP)
+    assert by_prop(want)[ids.OFFICIAL_WEBSITE][0].value["value"] == "https://WWW.X.example"
+
+
 def test_exported_strings_lose_stray_whitespace():
     assert string(" a\tb\n c ")["value"] == "a b c"
     blank = desired.build(record(site_name="      ", facts={"sitename": " \t ", "lang": "en"}), EXT_MAP)
