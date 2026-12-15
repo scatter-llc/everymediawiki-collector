@@ -266,14 +266,22 @@ emw news match                            # Wikidata matches for promoted sites;
 emw news report                           # per-source report (--json)
 ```
 
-The check records the final host, `<html lang>`, `og:site_name`, the title, RSS/Atom feed links and the sitemaps named in `robots.txt`. A 401, 403, 406, 429 or 451, or a bot wall or challenge page, counts as answering. A site is promoted once it answers and either a seed source (Wikidata) or an evidence source (GDELT) lists it, or two independent sources do. Listings on social and hosting platforms (`facebook.com/...`) never become sites. 
+The check records the final host, `<html lang>`, `og:site_name`, the title, generator meta tags, RSS/Atom feed links, and what the page's schema.org data says about its publisher (type, `sameAs` links other than Wikibase ones, logo, policy pages). From `robots.txt` it records the sitemaps named there and which AI crawlers it keeps out of the whole site. A 401, 403, 406, 429 or 451, or a bot wall or challenge page, counts as answering.
+
+A site is promoted once it answers and one of these holds:
+- a seed source (Wikidata) lists it;
+- two independent sources list it;
+- GDELT lists it and the site itself says it publishes news, with a news sitemap or a schema.org `NewsMediaOrganization`. GDELT alone isn't enough: its list dates from May 2018, and about half of its sites that still answer aren't news outlets.
+
+Listings on social and hosting platforms (`facebook.com/...`) never become sites.
+
 `emw news export` writes the promoted sites to Librarybase. Run it with `--dry-run` first, and `--samples FILE` to see example edits.
 - **Website items.** Each promoted site gets one (P19 container, P72 domain name).
 - **Wikidata stubs.** Each Wikidata entity the sites point at gets a stub item linked by P1: publications (container), publishers and owners (person or organization), classes, places, and the GDELT source.
 - **Existing items first.** Items already on Librarybase with the same domain or Wikidata link are found through the query service and used instead of new ones. That includes EveryMediaWiki's wiki items and the older news items.
 - **References.** Every statement says where it came from: *stated in* the source, the *reference URL* of the record, and the date *retrieved*. What the checker saw is referenced by the URL it fetched.
 - **Additive.** The exporter records the claims it writes (`news_lb_claim`), and changes only those. It never removes anything.
-- **Properties.** It creates its own properties (stated in, classified as, label in source, published by, place served, redirects to, feed URL, news sitemap URL) unless properties with those labels exist.
+- **Properties.** It creates its own properties unless properties with those labels exist. These are stated in (P79), classified as, label in source, published by, place served, redirects to, feed URL and news sitemap URL (P80–P86). There are also nine for what the sites say about themselves (P87–P95): sitemap URL, home page title, generator, bot wall, disallows crawler, schema.org type, same as URL, logo URL and publishing policy URL.
 
 ## Reports
 

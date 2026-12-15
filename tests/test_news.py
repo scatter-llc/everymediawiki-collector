@@ -228,3 +228,26 @@ def test_match_leaves_sites_undecided_when_a_lookup_fails(engine):
     assert (r.sites, r.failed) == (0, 1)
     with engine.connect() as conn:
         assert conn.execute(text("SELECT count(*) FROM news_wd_match")).scalar_one() == 0
+
+
+@pytest.mark.postgres
+def test_gdelt_alone_promotes_only_a_site_that_says_it_publishes_news(engine):
+    with engine.begin() as conn:
+        upsert_news_listings(conn, [
+            NewsListing("news-gdelt", d, d, None, {}, "https://gdelt.example/list")
+            for d in ("sitemap.example", "newsorg.example", "bank.example")])
+        conn.execute(text("UPDATE news_site SET status = 'online'"))
+        conn.execute(text("""
+            INSERT INTO news_observation (site_id, key, value, valid_from, last_confirmed)
+            SELECT id, k, CAST(v AS jsonb), now(), now() FROM news_site,
+                   (VALUES ('sitemap.example', 'news_sitemaps', '["https://sitemap.example/news.xml"]'),
+                           ('newsorg.example', 'schema_types', '["NewsMediaOrganization"]'),
+                           ('bank.example', 'schema_types', '["Organization"]'),
+                           ('bank.example', 'sitemaps', '["https://bank.example/sitemap.xml"]')) AS o(d, k, v)
+            WHERE domain_key = o.d
+        """))
+    result = promote.promote(engine)
+    assert result.promoted == 2 and result.by_reason == {"site": 2} and result.held_online == 1
+    with engine.connect() as conn:
+        promoted = set(conn.execute(text("SELECT domain_key FROM news_site WHERE promoted_at IS NOT NULL")).scalars())
+    assert promoted == {"sitemap.example", "newsorg.example"}
