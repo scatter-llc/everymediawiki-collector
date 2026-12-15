@@ -3,8 +3,10 @@
 Outcomes, per site:
 
 * ``answered``: the home page answered (2xx, or 3xx to a page that did). The
-  final URL, ``<html lang>``, ``og:site_name``, ``<title>``, RSS/Atom feed links
-  and the sitemaps named in ``robots.txt`` are recorded as observations.
+  final URL, ``<html lang>``, ``og:site_name``, ``<title>``, generator meta tags,
+  RSS/Atom feed links, what the page's schema.org data says about its publisher
+  (type, ``sameAs`` links, logo, policy pages), and from ``robots.txt`` the
+  sitemaps it names and the AI crawlers it keeps out are recorded as observations.
 * ``blocked``: the site answered but refused us: 401, 403, 406, 429 or 451, or a
   bot wall or challenge page (Cloudflare, Akamai, Incapsula, DataDome, ...),
   whatever its status. **Counts as answering**: the site is online.
@@ -21,11 +23,13 @@ and IP address gets one request at a time, ``host_interval`` seconds apart.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import random
 import re
 import time
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from html.parser import HTMLParser
@@ -94,8 +98,12 @@ class _HeadParser(HTMLParser):
         self.site_name: str | None = None
         self.title: str | None = None
         self.feeds: list[str] = []
+        self.generators: list[str] = []
+        self.json_ld: list[str] = []
         self._in_title = False
         self._title_parts: list[str] = []
+        self._in_json_ld = False
+        self._json_ld_parts: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         a = {k.lower(): (v or "") for k, v in attrs}
@@ -110,6 +118,12 @@ class _HeadParser(HTMLParser):
                 url = urljoin(self.base, a["href"].strip())
                 if url.startswith(("http://", "https://")) and url not in self.feeds:
                     self.feeds.append(url)
+        elif tag == "meta" and a.get("name", "").lower() == "generator":
+            value = _clean(a.get("content", ""))[:200]
+            if value and value not in self.generators:
+                self.generators.append(value)
+        elif tag == "script" and a.get("type", "").lower().split(";")[0].strip() == "application/ld+json":
+            self._in_json_ld, self._json_ld_parts = True, []
         elif tag == "title" and self.title is None:
             self._in_title = True
 
@@ -117,10 +131,16 @@ class _HeadParser(HTMLParser):
         if tag == "title" and self._in_title:
             self._in_title = False
             self.title = _clean("".join(self._title_parts))[:300] or None
+        elif tag == "script" and self._in_json_ld:
+            self._in_json_ld = False
+            if len(self.json_ld) < 20:
+                self.json_ld.append("".join(self._json_ld_parts))
 
     def handle_data(self, data: str) -> None:
         if self._in_title:
             self._title_parts.append(data)
+        elif self._in_json_ld:
+            self._json_ld_parts.append(data)
 
 
 def _clean(value: str) -> str:
@@ -151,14 +171,164 @@ def parse_home(url: str, body: bytes) -> dict[str, Any]:
         facts["title"] = parser.title
     if parser.feeds:
         facts["feeds"] = parser.feeds[:20]
+    if parser.generators:
+        facts["generators"] = parser.generators[:5]
+    facts.update(publisher_facts(url, parser.json_ld))
     return facts
+
+
+# --- schema.org structured data ---------------------------------------------
+
+ORGANIZATION_TYPES = frozenset({
+    "Organization", "NewsMediaOrganization", "Corporation", "NGO", "OnlineBusiness", "LocalBusiness",
+    "EducationalOrganization", "GovernmentOrganization", "PerformingGroup", "Project",
+})
+POLICY_KEYS = (
+    "publishingPrinciples", "ethicsPolicy", "correctionsPolicy", "diversityPolicy", "diversityStaffingReport",
+    "masthead", "missionCoveragePrioritiesPolicy", "noBylinesPolicy", "ownershipFundingInfo",
+    "unnamedSourcesPolicy", "verificationFactCheckingPolicy", "actionableFeedbackPolicy",
+)
+"""schema.org properties naming a publisher's policy pages (most from NewsMediaOrganization)."""
+WIKIBASE_HOSTS = ("wikidata.org", "wikibase.cloud", "librarybase.org")
+"""Links to these are left out: their data comes from a Wikibase, not from the site."""
+
+
+def _nodes(data: Any) -> Iterable[dict]:
+    """Every JSON-LD object in ``data``: top level, ``@graph`` and nested values."""
+    stack = [data]
+    while stack:
+        d = stack.pop()
+        if isinstance(d, list):
+            stack.extend(d)
+        elif isinstance(d, dict):
+            yield d
+            stack.extend(v for v in d.values() if isinstance(v, (dict, list)))
+
+
+def _types(node: dict) -> set[str]:
+    t = node.get("@type")
+    types = t if isinstance(t, list) else [t]
+    return {x.rsplit("/", 1)[-1] for x in types if isinstance(x, str)}
+
+
+def _urls(value: Any) -> list[str]:
+    """URLs in a JSON-LD value: a string, an object with ``url`` or ``@id``, or a list of them."""
+    out: list[str] = []
+    for v in value if isinstance(value, list) else [value]:
+        if isinstance(v, dict):
+            v = v.get("url") or v.get("@id") or v.get("contentUrl")
+            if isinstance(v, list):
+                v = v[0] if v else None
+        if isinstance(v, str) and v.strip().startswith(("http://", "https://")):
+            out.append(v.strip())
+    return out
+
+
+def _same_site(url: str, home: str) -> bool:
+    try:
+        return normalize(url).key == normalize(home).key
+    except InvalidDomain:
+        return False
+
+
+def publisher_facts(home: str, blocks: Iterable[str]) -> dict[str, Any]:
+    """What a home page's schema.org data says about its publisher: organization nodes whose
+    ``url`` is this site, or that give none.
+
+    >>> ld = '''{"@graph": [{"@type": "WebSite", "url": "https://paper.example/"},
+    ...   {"@type": ["NewsMediaOrganization"], "url": "https://paper.example/",
+    ...    "logo": {"@type": "ImageObject", "url": "https://paper.example/logo.png"},
+    ...    "sameAs": ["https://x.com/paper", "https://www.wikidata.org/wiki/Q1"],
+    ...    "ethicsPolicy": "https://paper.example/ethics"},
+    ...   {"@type": "Organization", "url": "https://platform.example/", "sameAs": "https://x.com/platform"}]}'''
+    >>> publisher_facts("https://paper.example/", [ld])  # doctest: +NORMALIZE_WHITESPACE
+    {'schema_types': ['NewsMediaOrganization'], 'same_as': ['https://x.com/paper'],
+     'logos': ['https://paper.example/logo.png'], 'policies': [['ethicsPolicy', 'https://paper.example/ethics']]}
+    """
+    types: list[str] = []
+    same_as: list[str] = []
+    logos: list[str] = []
+    policies: list[list[str]] = []
+    for block in blocks:
+        try:
+            data = json.loads(block.strip().removeprefix("<!--").removesuffix("-->"))
+        except (ValueError, RecursionError):
+            continue
+        for node in _nodes(data):
+            node_types = _types(node) & ORGANIZATION_TYPES
+            if not node_types:
+                continue
+            own = _urls(node.get("url"))
+            if own and not any(_same_site(u, home) for u in own):
+                continue
+            types += [t for t in sorted(node_types) if t not in types]
+            for u in _urls(node.get("sameAs")):
+                host = (urlsplit(u).hostname or "").lower()
+                if not any(host == h or host.endswith("." + h) for h in WIKIBASE_HOSTS) and u not in same_as:
+                    same_as.append(u)
+            logos += [u for u in _urls(node.get("logo")) if u not in logos]
+            for key in POLICY_KEYS:
+                policies += [[key, u] for u in _urls(node.get(key)) if [key, u] not in policies]
+    out: dict[str, Any] = {}
+    for key, values, cap in (("schema_types", types, 10), ("same_as", same_as, 50), ("logos", logos, 5),
+                             ("policies", policies, 30)):
+        if values:
+            out[key] = values[:cap]
+    return out
 
 
 _SITEMAP = re.compile(r"^\s*sitemap\s*:\s*(\S+)", re.IGNORECASE | re.MULTILINE)
 
 
+AI_CRAWLERS: tuple[str, ...] = (
+    "GPTBot", "ChatGPT-User", "OAI-SearchBot", "ClaudeBot", "Claude-User", "Claude-SearchBot", "Claude-Web",
+    "anthropic-ai", "CCBot", "Google-Extended", "Applebot-Extended", "PerplexityBot", "Perplexity-User",
+    "Bytespider", "Amazonbot", "meta-externalagent", "Meta-ExternalFetcher", "FacebookBot", "cohere-ai",
+    "cohere-training-data-crawler", "Diffbot", "Omgilibot", "ImagesiftBot", "YouBot", "Timpibot",
+    "DuckAssistBot", "MistralAI-User", "AI2Bot", "PetalBot", "Kangaroo Bot",
+)
+"""Crawlers that gather text for AI models or answer engines, by the user-agent token sites name."""
+
+
+def blocked_crawlers(text_: str) -> list[str]:
+    """The :data:`AI_CRAWLERS` a robots.txt keeps out of the whole site: named in a group whose
+    rules include ``Disallow: /`` and no ``Allow`` of anything.
+
+    >>> blocked_crawlers("User-agent: GPTBot\\nUser-agent: ccbot\\nDisallow: /\\n\\n"
+    ...                  "User-agent: ClaudeBot\\nDisallow: /private\\n\\nUser-agent: Google-Extended\\nDisallow: /\\nAllow: /news")
+    ['CCBot', 'GPTBot']
+    """
+    by_token = {c.lower(): c for c in AI_CRAWLERS}
+    out: set[str] = set()
+    agents: list[str] = []
+    rules: list[tuple[str, str]] = []
+    in_rules = False
+
+    def close() -> None:
+        if any(k == "disallow" and v == "/" for k, v in rules) and not any(k == "allow" and v for k, v in rules):
+            out.update(by_token[a] for a in agents if a in by_token)
+
+    for raw in text_.splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if ":" not in line:
+            continue
+        key, value = (x.strip() for x in line.split(":", 1))
+        key = key.lower()
+        if key == "user-agent":
+            if in_rules:
+                close()
+                agents, rules, in_rules = [], [], False
+            agents.append(value.lower())
+        elif key in ("allow", "disallow"):
+            in_rules = True
+            rules.append((key, value))
+    close()
+    return sorted(out)
+
+
 def parse_robots(body: bytes) -> dict[str, Any]:
-    """Sitemaps named in robots.txt. Those whose URL says "news" are listed again as news sitemaps.
+    """Sitemaps named in robots.txt, and the AI crawlers it keeps out. Sitemaps whose URL says
+    "news" are listed again as news sitemaps.
 
     >>> parse_robots(b"User-agent: *\\nSitemap: https://x.example/sitemap.xml\\nsitemap: https://x.example/news-sitemap.xml")
     {'sitemaps': ['https://x.example/news-sitemap.xml', 'https://x.example/sitemap.xml'], 'news_sitemaps': ['https://x.example/news-sitemap.xml']}
@@ -171,6 +341,8 @@ def parse_robots(body: bytes) -> dict[str, Any]:
         news = [u for u in urls if "news" in u.lower()]
         if news:
             out["news_sitemaps"] = news[:20]
+    if crawlers := blocked_crawlers(text_):
+        out["ai_crawlers_blocked"] = crawlers
     return out
 
 

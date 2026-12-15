@@ -3,7 +3,7 @@
 import copy
 import itertools
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qsl
 
 import httpx
@@ -142,9 +142,21 @@ def seed(engine):
             INSERT INTO news_observation (site_id, key, value, valid_from, last_confirmed)
             SELECT id, k, CAST(v AS jsonb), :t, :t FROM news_site,
                    (VALUES ('site_name', '"The Paper"'), ('html_lang', '"fr-FR"'),
-                           ('feeds', '["https://www.paper.example/rss"]')) AS o(k, v)
+                           ('feeds', '["https://www.paper.example/rss"]'),
+                           ('sitemaps', '["https://www.paper.example/news.xml", "https://www.paper.example/map.xml"]'),
+                           ('news_sitemaps', '["https://www.paper.example/news.xml"]'),
+                           ('title', '"The Paper | News"'), ('generators', '["WordPress 6.4"]'),
+                           ('ai_crawlers_blocked', '["CCBot", "GPTBot"]'),
+                           ('schema_types', '["NewsMediaOrganization"]'),
+                           ('same_as', '["https://x.com/paper"]'), ('logos', '["https://www.paper.example/l.png"]'),
+                           ('policies', '[["ethicsPolicy", "https://www.paper.example/ethics"]]')) AS o(k, v)
             WHERE domain_key = 'paper.example'
         """), {"t": T0})
+        conn.execute(text("""
+            INSERT INTO news_check_log (site_id, checked_at, outcome, http_status, url, detail)
+            SELECT id, :t, 'blocked', 403, 'https://wire.example/', 'bot wall: cloudflare' FROM news_site
+            WHERE domain_key = 'wire.example'
+        """), {"t": T0 + timedelta(hours=1)})
         conn.execute(text("""
             INSERT INTO news_wd_match (site_id, role, qid, decision, candidates)
             SELECT id, 'publication', 'Q1', 'matched', '{Q1}' FROM news_site WHERE domain_key = 'paper.example'
@@ -193,6 +205,21 @@ def test_export_creates_then_changes_only_its_own(engine):
     assert all("P22" not in r["snaks"] for r in domain["references"])
     place = paper["claims"][props["place_served"]][0]
     assert place["references"][0]["snaks"][props["label_in_source"]][0]["datavalue"]["value"] == "US United States"
+    said = {name: sorted(c["mainsnak"]["datavalue"]["value"] for c in paper["claims"].get(props[name], []))
+            for name in ("sitemap_url", "news_sitemap_url", "home_page_title", "generator", "disallows_crawler",
+                         "schema_org_type", "same_as_url", "logo_url", "policy_url")}
+    assert said == {"sitemap_url": ["https://www.paper.example/map.xml"],        # the news one isn't repeated
+                    "news_sitemap_url": ["https://www.paper.example/news.xml"],
+                    "home_page_title": ["The Paper | News"], "generator": ["WordPress 6.4"],
+                    "disallows_crawler": ["CCBot", "GPTBot"], "schema_org_type": ["NewsMediaOrganization"],
+                    "same_as_url": ["https://x.com/paper"], "logo_url": ["https://www.paper.example/l.png"],
+                    "policy_url": ["https://www.paper.example/ethics"]}
+    crawler_ref = paper["claims"][props["disallows_crawler"]][0]["references"][0]["snaks"]
+    assert crawler_ref[lbmodel.REFERENCE_URL][0]["datavalue"]["value"] == "https://paper.example/robots.txt"
+    policy_ref = paper["claims"][props["policy_url"]][0]["references"][0]["snaks"]
+    assert policy_ref[props["label_in_source"]][0]["datavalue"]["value"] == "ethicsPolicy"
+    wire = fake.entities[keys["site:wire.example"]]
+    assert [c["mainsnak"]["datavalue"]["value"] for c in wire["claims"][props["bot_wall"]]] == ["Cloudflare"]
     legacy = fake.entities["Q405"]
     assert len(legacy["claims"]["P1"]) == 1 and ids.ITEM_TYPE in legacy["claims"]
     org = fake.entities[keys["wd:Q77"]]
