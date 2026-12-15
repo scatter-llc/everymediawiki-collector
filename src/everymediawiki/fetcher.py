@@ -22,7 +22,7 @@ import time
 from collections import defaultdict
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AsyncExitStack, asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -48,6 +48,7 @@ class Response:
     url: str
     status: int
     content: bytes
+    headers: httpx.Headers = field(default_factory=httpx.Headers)
 
     def json(self) -> Any:
         try:
@@ -158,6 +159,13 @@ class WikiFetcher:
         return keys
 
     async def get(self, url: str, params: dict[str, Any] | None = None) -> Response:
+        response = await self.fetch(url, params)
+        if response.status >= 400:
+            raise FetchFailure("http", f"HTTP {response.status}", response.status)
+        return response
+
+    async def fetch(self, url: str, params: dict[str, Any] | None = None) -> Response:
+        """Like :meth:`get`, but an HTTP error status is returned, not raised: a 403 is an answer too."""
         keys = await self._keys(url)
         for attempt in range(self.max_retries + 1):
             async with self.limiter.slot(keys), self._inflight:
@@ -168,9 +176,7 @@ class WikiFetcher:
                 self.limiter.cool_down(keys, wait)
                 continue
             break
-        if response.status >= 400:
-            raise FetchFailure("http", f"HTTP {response.status}", response.status)
-        return Response(str(response.url), response.status, response.content)
+        return Response(str(response.url), response.status, response.content, response.headers)
 
     async def _get_once(self, url: str, params: dict[str, Any] | None) -> _Raw:
         try:

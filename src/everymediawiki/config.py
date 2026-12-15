@@ -90,6 +90,16 @@ class Settings:
     check_log_retention_months: int = 13
     """``emw maintain`` drops ``check_log`` months older than this. ``statistics`` is never pruned."""
 
+    # --- emw news (World News) ---
+    news_wikidata_classes: tuple[str, ...] = field(default=(
+        "Q192283", "Q17232649", "Q1153191", "Q1110794", "Q1193236",
+    ))
+    """Wikidata classes whose items (direct instances with an official website) news-wikidata reads.
+    The default is the small core: news agency, news website, online newspaper, daily newspaper, news media."""
+    news_check_interval_days: float = 30.0
+    """Days between checks of a news site that answered. Failures follow retry_delays_days and
+    defunct_after_failures, as for wikis."""
+
     # --- emw librarybase ---
     librarybase_api: str = "https://librarybase.org/w/api.php"
     librarybase_edit_interval: float = 1.0
@@ -98,6 +108,9 @@ class Settings:
     def __post_init__(self) -> None:
         if self.librarybase_edit_interval < 1.0:
             raise ConfigError("librarybase_edit_interval must be at least 1 second")
+        for qid in self.news_wikidata_classes:
+            if not isinstance(qid, str) or not qid.startswith("Q") or not qid[1:].isdigit():
+                raise ConfigError(f"news_wikidata_classes must be Wikidata item ids like Q11032, got {qid!r}")
         if self.farm_pending is not None and (
             isinstance(self.farm_pending, bool) or not isinstance(self.farm_pending, int) or self.farm_pending < 1
         ):
@@ -181,7 +194,8 @@ def load_settings(path: str | os.PathLike[str] | None = None) -> Settings:
                 f"Put the database URL in {ENV_DATABASE_URL}, not in {path}: it holds a password."
             )
         values.update(data)
-        for key in ("exclude_sources", "exclude_domains", "farm_hubs", "gone_on_404", "stable_sources", "retry_delays_days"):
+        for key in ("exclude_sources", "exclude_domains", "farm_hubs", "gone_on_404", "stable_sources", "retry_delays_days",
+                    "news_wikidata_classes"):
             if key in values:
                 values[key] = tuple(values[key])  # type: ignore[arg-type]
         if "source_request_intervals" in values:
@@ -190,11 +204,14 @@ def load_settings(path: str | os.PathLike[str] | None = None) -> Settings:
                 raise ConfigError(f"source_request_intervals in {path} must be a table, e.g. [source_request_intervals]")
             from .sources import SOURCES  # here, not at the top: sources pull in their parsers
 
-            unknown = set(given) - set(SOURCES)
+            from .news.sources import news_sources
+
+            known = set(SOURCES) | set(news_sources())
+            unknown = set(given) - known
             if unknown:
                 raise ConfigError(
                     f"Unknown source(s) in source_request_intervals in {path}: {', '.join(sorted(unknown))}; "
-                    f"choose from {', '.join(SOURCES)}"
+                    f"choose from {', '.join(sorted(known))}"
                 )
             values["source_request_intervals"] = {**DEFAULT_SOURCE_INTERVALS, **given}
 

@@ -19,6 +19,8 @@
     emw librarybase stated-in [--create]   find (or create) the "stated in" property
     emw librarybase export [--dry-run] [--limit N] [--wiki ID ...] [--no-create]
     emw maintain [--dry-run]               partitions ahead; prune old check_log months
+
+    emw news ...                           World News (see everymediawiki.news.cli)
 """
 
 from __future__ import annotations
@@ -111,6 +113,10 @@ def build_parser() -> argparse.ArgumentParser:
     lbe.add_argument("--force", action="store_true", help="read every item, even if nothing changed since the last export")
     lbe.add_argument("--diff-file", type=Path, metavar="FILE",
                      help="write each edit (and the statements it changes, as they were) to FILE as JSON lines")
+
+    from .news.cli import add_parser as add_news_parser
+
+    add_news_parser(commands)
 
     cap = sources_cmd.add_parser("capture", help="save raw source pages as JSON files")
     cap.add_argument("names", **names)
@@ -447,6 +453,10 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_maintain(args, settings)
         if args.command == "librarybase":
             return cmd_librarybase(args, settings)
+        if args.command == "news":
+            from .news.cli import run as run_news
+
+            return run_news(parser, args, settings, _engine, _client, _schema_ready)
         if args.command == "sources":
             if args.sources_command == "list":
                 return cmd_sources_list()

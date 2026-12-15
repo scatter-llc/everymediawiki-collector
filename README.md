@@ -249,6 +249,32 @@ wiki whose statements haven't changed since the last export is skipped without
 reading its item; one whose item already says it all gets no edit. Edits are at
 least `librarybase_edit_interval` seconds apart (default 1) and use `maxlag`.
 
+## World News
+
+`emw news` runs [World News](https://librarybase.org/wiki/Project:Analytics/World_News), a register of news websites, on the same database. It uses its own `news_*` tables. A website is identified by its domain key alone; subdomains are separate websites. Only sources whose data may be reused are read.
+
+| Source | What it gives |
+|---|---|
+| `news-wikidata` | Items in news classes (`news_wikidata_classes`; by default news agency, news website, online newspaper, daily newspaper and news media) with an official website. Every value read is kept as given. |
+| `news-gdelt` | GDELT's May 2018 list of the news domains it monitors, by country (FIPS 10-4). |
+
+```bash
+emw news sync                             # stage listings; new domains become candidate sites
+emw news check --source news-wikidata     # GET each home page; --limit, --all, --site
+emw news promote                          # mark online sites that qualify for an item
+emw news match                            # Wikidata matches for promoted sites; place codes
+emw news report                           # per-source report (--json)
+```
+
+The check records the final host, `<html lang>`, `og:site_name`, the title, RSS/Atom feed links and the sitemaps named in `robots.txt`. A 401, 403, 406, 429 or 451, or a bot wall or challenge page, counts as answering. A site is promoted once it answers and either a seed source (Wikidata) or an evidence source (GDELT) lists it, or two independent sources do. Listings on social and hosting platforms (`facebook.com/...`) never become sites. 
+`emw news export` writes the promoted sites to Librarybase. Run it with `--dry-run` first, and `--samples FILE` to see example edits.
+- **Website items.** Each promoted site gets one (P19 container, P72 domain name).
+- **Wikidata stubs.** Each Wikidata entity the sites point at gets a stub item linked by P1: publications (container), publishers and owners (person or organization), classes, places, and the GDELT source.
+- **Existing items first.** Items already on Librarybase with the same domain or Wikidata link are found through the query service and used instead of new ones. That includes EveryMediaWiki's wiki items and the older news items.
+- **References.** Every statement says where it came from: *stated in* the source, the *reference URL* of the record, and the date *retrieved*. What the checker saw is referenced by the URL it fetched.
+- **Additive.** The exporter records the claims it writes (`news_lb_claim`), and changes only those. It never removes anything.
+- **Properties.** It creates its own properties (stated in, classified as, label in source, published by, place served, redirects to, feed URL, news sitemap URL) unless properties with those labels exist.
+
 ## Reports
 
 ```bash

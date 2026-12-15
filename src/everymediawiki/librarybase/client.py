@@ -237,6 +237,13 @@ class LibrarybaseClient:
                     summary: str, new: str = "item") -> tuple[str, int, dict | None]:
         """Create an entity of type ``new`` (``qid`` None) or edit one; returns (id, new revision,
         the entity's statements after the edit by property, or None if the answer left them out)."""
+        e = self.edit_entity_json(qid, data, base_revision=base_revision, summary=summary, new=new)
+        claims = e.get("claims")
+        return e["id"], int(e["lastrevid"]), claims if isinstance(claims, dict) else None
+
+    def edit_entity_json(self, qid: str | None, data: dict, *, base_revision: int | None, summary: str,
+                         new: str = "item") -> dict:
+        """Like :meth:`edit_entity`, but returns the saved entity as Librarybase gives it."""
         if self.user is None:
             raise LibrarybaseError("Not logged in")
         params: dict[str, Any] = {"action": "wbeditentity", "data": json.dumps(data, ensure_ascii=False),
@@ -247,7 +254,4 @@ class LibrarybaseClient:
             params["id"] = qid
             if base_revision is not None:
                 params["baserevid"] = str(base_revision)
-        body = self._request("POST", params, edit=True)
-        e = body["entity"]
-        claims = e.get("claims")
-        return e["id"], int(e["lastrevid"]), claims if isinstance(claims, dict) else None
+        return self._request("POST", params, edit=True)["entity"]
