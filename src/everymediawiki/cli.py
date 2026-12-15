@@ -16,6 +16,7 @@
 
     emw librarybase import-components FILE  load extension/skin items (JSON list)
     emw librarybase match [--dry-run]      link existing wiki items to wikis
+    emw librarybase stated-in [--create]   find (or create) the "stated in" property
     emw librarybase export [--dry-run] [--limit N] [--wiki ID ...] [--no-create]
     emw maintain [--dry-run]               partitions ahead; prune old check_log months
 """
@@ -100,12 +101,16 @@ def build_parser() -> argparse.ArgumentParser:
                      help="JSON list of {qid, kind, page, names}")
     lbm = lb_cmd.add_parser("match", help="link existing wiki items (P19 = wiki) to the collector's wikis")
     lbm.add_argument("--dry-run", action="store_true", help="only say what would be linked")
+    lbs = lb_cmd.add_parser("stated-in", help='find the "stated in" property by its label')
+    lbs.add_argument("--create", action="store_true", help="create it if there is none (a write)")
     lbe = lb_cmd.add_parser("export", help="write wikis' statements to their items; create items for online wikis")
     lbe.add_argument("--dry-run", action="store_true", help="read only: say what would be written")
     lbe.add_argument("--limit", type=int, metavar="N", help="stop after N items created or edited")
     lbe.add_argument("--wiki", type=int, nargs="+", metavar="ID", help="these wikis only")
     lbe.add_argument("--no-create", action="store_true", help="only update items that exist")
     lbe.add_argument("--force", action="store_true", help="read every item, even if nothing changed since the last export")
+    lbe.add_argument("--diff-file", type=Path, metavar="FILE",
+                     help="write each edit (and the statements it changes, as they were) to FILE as JSON lines")
 
     cap = sources_cmd.add_parser("capture", help="save raw source pages as JSON files")
     cap.add_argument("names", **names)
@@ -323,10 +328,23 @@ def cmd_librarybase(args, settings: Settings) -> int:
             if r.unmatched:
                 print(f"  unmatched: {', '.join(r.unmatched[:30])}" + (" ..." if len(r.unmatched) > 30 else ""))
             return 0
+        if args.lb_command == "stated-in":
+            from .librarybase.export import resolve_stated_in
+            from .librarybase import ids
+            if args.create:
+                client.login(*settings.librarybase_login())
+            pid = resolve_stated_in(client, create=args.create)
+            print(f"stated in: {pid}" if pid else f"no property labelled {ids.STATED_IN_LABEL!r} (use --create)")
+            return 0 if pid else 1
         if not args.dry_run:
             client.login(*settings.librarybase_login())
-        r = export(engine, client, wiki_ids=args.wiki, limit=args.limit, create=not args.no_create,
-                   dry_run=args.dry_run, force=args.force)
+        out = args.diff_file.open("w") if args.diff_file else None
+        try:
+            r = export(engine, client, wiki_ids=args.wiki, limit=args.limit, create=not args.no_create,
+                       dry_run=args.dry_run, force=args.force, report=_diff_writer(out) if out else None)
+        finally:
+            if out:
+                out.close()
     verb = "would create" if args.dry_run else "created"
     print(f"export: {r.wikis} wiki(s) read; {verb} {len(r.created)}, "
           f"{'would update' if args.dry_run else 'updated'} {r.updated}, {r.unchanged} unchanged, "
@@ -343,6 +361,19 @@ def cmd_librarybase(args, settings: Settings) -> int:
     for wid, err in r.errors[:20]:
         print(f"  wiki {wid}: {err}", file=sys.stderr)
     return 1 if r.errors else 0
+
+
+def _diff_writer(out):
+    import json
+
+    def write(wiki_id, qid, entity, edit):
+        before = {c["id"]: c for cs in ((entity or {}).get("claims") or {}).values() for c in cs}
+        out.write(json.dumps({
+            "wiki": wiki_id, "qid": qid, "counts": edit.counts, "labels": edit.labels,
+            "descriptions": edit.descriptions,
+            "claims": [{"before": before.get(c.get("id")), "after": c} for c in edit.claims],
+        }, ensure_ascii=False) + "\n")
+    return write
 
 
 def cmd_sources_merge(settings: Settings) -> int:

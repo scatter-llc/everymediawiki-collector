@@ -199,6 +199,15 @@ class LibrarybaseClient:
                         ucshow="new", ucend=since.strftime("%Y-%m-%dT%H:%M:%SZ"), uclimit=50, ucprop="title")
         return [c["title"].rsplit(":", 1)[-1] for c in body["query"]["usercontribs"]]
 
+    def properties_labelled(self, label: str, language: str = "en") -> list[tuple[str, str | None]]:
+        """(property id, datatype) of every property whose ``language`` label is exactly ``label``
+        (ignoring case and edge whitespace)."""
+        want = label.strip().casefold()
+        body = self.get(action="wbsearchentities", type="property", search=label, language=language,
+                        strictlanguage="1", limit=50)
+        return [(h["id"], h.get("datatype")) for h in body.get("search", [])
+                if str(h.get("label", "")).strip().casefold() == want]
+
     def wait(self, seconds: float) -> None:
         self._sleep(seconds)
 
@@ -224,18 +233,21 @@ class LibrarybaseClient:
             self._csrf = self.get(action="query", meta="tokens")["query"]["tokens"]["csrftoken"]
         return self._csrf
 
-    def edit_entity(self, qid: str | None, data: dict, *, base_revision: int | None, summary: str) -> tuple[str, int]:
-        """Create an item (``qid`` None) or edit one; returns (qid, new revision)."""
+    def edit_entity(self, qid: str | None, data: dict, *, base_revision: int | None,
+                    summary: str, new: str = "item") -> tuple[str, int, dict | None]:
+        """Create an entity of type ``new`` (``qid`` None) or edit one; returns (id, new revision,
+        the entity's statements after the edit by property, or None if the answer left them out)."""
         if self.user is None:
             raise LibrarybaseError("Not logged in")
         params: dict[str, Any] = {"action": "wbeditentity", "data": json.dumps(data, ensure_ascii=False),
                                   "summary": summary, "bot": "1", "assert": "user", "token": self._token()}
         if qid is None:
-            params["new"] = "item"
+            params["new"] = new
         else:
             params["id"] = qid
             if base_revision is not None:
                 params["baserevid"] = str(base_revision)
         body = self._request("POST", params, edit=True)
         e = body["entity"]
-        return e["id"], int(e["lastrevid"])
+        claims = e.get("claims")
+        return e["id"], int(e["lastrevid"]), claims if isinstance(claims, dict) else None

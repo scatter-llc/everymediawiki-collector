@@ -14,11 +14,13 @@ from sqlalchemy import select, text, update
 from everymediawiki import schema
 from everymediawiki.config import Settings
 from everymediawiki.conflicts import merge_wikis
-from everymediawiki.librarybase import components, desired, ids
+from everymediawiki.librarybase import components, desired, ids, owned
 from everymediawiki.librarybase.client import EditConflict, LibrarybaseClient, LibrarybaseError
 from everymediawiki.librarybase.diff import diff
 from everymediawiki.librarybase.export import export, match
-from everymediawiki.librarybase.wb import Statement, day, item, reference, string, value_key
+from everymediawiki.librarybase.wb import (
+    Statement, day, item, reference, snak_group, string, value_key, written_by_exporter,
+)
 from everymediawiki.merge import merge
 from everymediawiki.sources import Listing
 from everymediawiki.sync import upsert_listings
@@ -90,8 +92,17 @@ def test_build_cites_each_source():
     s = by_prop(want)
     assert want.label == "X Wiki" and want.description == "MediaWiki wiki at x.example"
     assert [x.key for x in s[ids.DOMAIN_NAME]] == ["x.example"]
-    cited = {value_key(dict(r)[ids.STATED_IN_DATASET]) for r in s[ids.DOMAIN_NAME][0].references}
-    assert cited == {ids.DATASETS["wikiapiary"], ids.EVERYMEDIAWIKI}
+    refs = [{p: value_key(v) for p, v in r} for r in s[ids.DOMAIN_NAME][0].references]
+    assert refs == [
+        {ids.REFERENCE_URL: "x.example/w/api.php?action=query&meta=siteinfo&siprop=general",
+         ids.RETRIEVED: value_key(day(T1))},
+        {ids.STATED_IN: ids.WIKIAPIARY, ids.REFERENCE_URL: "wikiapiary.com/w/index.php?curid=1",
+         ids.RETRIEVED: value_key(day(T0))},
+    ]
+    p1 = dict(s[ids.EXACT_MATCH][0].references[0])
+    assert value_key(p1[ids.STATED_IN]) == ids.WIKIDATA
+    assert p1[ids.REFERENCE_URL]["value"] == "http://www.wikidata.org/entity/Q42"
+    assert ids.STATED_IN not in dict(s[ids.AVAILABILITY][0].references[0])  # a check: its URL is enough
     assert s[ids.OFFICIAL_WEBSITE][0].value["value"] == "https://www.x.example"
     assert s[ids.TITLE][0].value["value"] == {"text": "X Wiki", "language": "de"}
     assert s[ids.MEDIAWIKI_VERSION][0].value["value"] == "1.43.1"
@@ -104,6 +115,8 @@ def test_build_cites_each_source():
     assert uses[(ids.USES_EXTENSION, "Q902")].ended == T1
     assert uses[(ids.USES_SKIN, "Q901")].ended is None
     assert len(uses) == 3  # MyPrivateThing has no item
+    ext_ref = dict(uses[(ids.USES_EXTENSION, "Q900")].references[0])
+    assert ext_ref[ids.REFERENCE_URL]["value"].endswith("siprop=extensions")
 
 
 def test_build_host_dbname_path_and_unknown_language():
@@ -118,6 +131,9 @@ def test_build_host_dbname_path_and_unknown_language():
     assert s[ids.OFFICIAL_WEBSITE][0].value["value"] == "https://memory-alpha.fandom.com/de"
     assert s[ids.HOST][0].key == ids.MIRAHEZE  # the farm's own listing wins over the domain
     assert s[ids.DATABASE_CODE][0].key == "xwiki"
+    host_ref = dict(s[ids.HOST][0].references[0])
+    assert value_key(host_ref[ids.STATED_IN]) == ids.META_MIRAHEZE
+    assert "wdwikis=xwiki" in host_ref[ids.REFERENCE_URL]["value"]
     assert s[ids.TITLE][0].value["value"]["language"] == "und"
 
 
@@ -160,12 +176,17 @@ def entity_from(edit_data, qid="Q1"):
     return e
 
 
+def all_ids(entity):
+    return set(owned.claim_props(entity))
+
+
 def test_new_item_gets_everything_and_a_second_diff_nothing():
     want = desired.build(record(), EXT_MAP)
     edit = diff(want, None)
     assert edit.labels == {"en": "X Wiki"} and edit.descriptions == {"en": "MediaWiki wiki at x.example"}
     assert edit.counts["add P76"] == 1 and edit.counts["add P78"] == 1  # Cite has ended: not added
-    assert not diff(want, entity_from(edit.data()))
+    e = entity_from(edit.data())
+    assert not diff(want, e) and not diff(want, e, all_ids(e))
 
 
 def test_existing_item_keeps_its_own_values():
@@ -194,7 +215,8 @@ def test_latest_value_replaces_ours_and_status_change_ends_ours():
                                  facts={**record().facts, "mw_version": "1.44.0"},
                                  components=[{**record().components[0], "version": "2.0"},
                                              {**record().components[2], "valid_to": T1}]), EXT_MAP)
-    edit = diff(later, entity)
+    assert all("id" not in c for c in diff(later, entity).claims)  # not ours: nothing changed
+    edit = diff(later, entity, all_ids(entity))
     changed = {c["id"]: c for c in edit.claims if "id" in c}
     version = next(c for c in changed.values() if c["mainsnak"]["property"] == ids.MEDIAWIKI_VERSION)
     assert version["mainsnak"]["datavalue"]["value"] == "1.44.0"
@@ -210,16 +232,93 @@ def test_latest_value_replaces_ours_and_status_change_ends_ours():
 
 def test_unreachable_is_not_written():
     entity = entity_from(diff(desired.build(record(), EXT_MAP), None).data())
-    edit = diff(desired.build(record(status="unreachable", status_changed_at=T1), EXT_MAP), entity)
+    edit = diff(desired.build(record(status="unreachable", status_changed_at=T1), EXT_MAP), entity, all_ids(entity))
     assert not edit
 
 
 def test_others_statements_are_never_changed():
     stmt = Statement(ids.AVAILABILITY, item(ids.STATUS_ITEMS["online"]),
-                     references=(reference("Q123", None),))  # someone else's dataset
+                     references=(reference(ids.EVERYMEDIAWIKI, None, None),))  # cites us, but not recorded as ours
     entity = entity_from({"claims": [stmt.claim()]})
     edit = diff(desired.build(record(status="defunct", status_changed_at=T1), EXT_MAP), entity)
     assert all("id" not in c for c in edit.claims)
+
+
+def legacy_ref(dataset, when=T0):
+    snaks = ((ids.STATED_IN_DATASET, item(dataset)),) + (((ids.RETRIEVED, day(when)),) if when else ())
+    grouped, order = snak_group(snaks)
+    return {"hash": "h", "snaks": grouped, "snaks-order": order}
+
+
+def legacy_entity(want):
+    """An item as the exporter wrote it before 2026-12-14: every reference stated in a dataset."""
+    e = entity_from(diff(want, None).data())
+    for cs in e["claims"].values():
+        for c in cs:
+            if c["mainsnak"]["property"] == ids.DOMAIN_NAME:
+                c["references"] = [legacy_ref(ids.EVERYMEDIAWIKI, T1), legacy_ref(ids.DATASETS["wikiapiary"])]
+            elif c["mainsnak"]["property"] == ids.EXACT_MATCH:
+                c["references"] = [legacy_ref(ids.WIKIDATA)]
+            elif "references" in c:
+                c["references"] = [legacy_ref(ids.EVERYMEDIAWIKI, T1)]
+    return e
+
+
+def refs_of(claim):
+    return [{p: [value_key(x["datavalue"]) for x in v] for p, v in r["snaks"].items()} for r in claim["references"]]
+
+
+def test_old_references_on_our_statements_are_recited_once():
+    want = desired.build(record(), EXT_MAP)
+    entity = legacy_entity(want)
+    ours = owned.infer(entity)
+    p19 = {c["id"] for c in entity["claims"][ids.ITEM_TYPE]}
+    assert set(ours) == all_ids(entity) - p19  # P19 has no reference to tell by
+    edit = diff(want, entity, set(ours))
+    assert all("id" in c for c in edit.claims)  # nothing added, nothing removed
+    by_prop = {c["mainsnak"]["property"]: c for c in edit.claims}
+    assert refs_of(by_prop[ids.DOMAIN_NAME]) == [
+        {ids.REFERENCE_URL: ["x.example/w/api.php?action=query&meta=siteinfo&siprop=general"],
+         ids.RETRIEVED: [value_key(day(T1))]},
+        {ids.STATED_IN: [ids.WIKIAPIARY], ids.REFERENCE_URL: ["wikiapiary.com/w/index.php?curid=1"],
+         ids.RETRIEVED: [value_key(day(T0))]},
+    ]
+    assert refs_of(by_prop[ids.EXACT_MATCH]) == [
+        {ids.STATED_IN: [ids.WIKIDATA], ids.REFERENCE_URL: ["www.wikidata.org/entity/Q42"],
+         ids.RETRIEVED: [value_key(day(T0))]}]
+    assert refs_of(by_prop[ids.USES_EXTENSION])[0][ids.REFERENCE_URL][0].endswith("siprop=extensions")
+    assert edit.counts["cite P72"] == 1
+    after = copy.deepcopy(entity)
+    for c in edit.claims:
+        prop = c["mainsnak"]["property"]
+        after["claims"][prop] = [c if x["id"] == c["id"] else x for x in after["claims"][prop]]
+    assert not diff(want, after, set(ours))
+
+
+def test_a_change_to_our_statement_also_recites_it():
+    entity = legacy_entity(desired.build(record(), EXT_MAP))
+    later = desired.build(record(status="defunct", status_changed_at=T1), EXT_MAP)
+    edit = diff(later, entity, set(owned.infer(entity)))
+    ended = [c for c in edit.claims if "id" in c and c["mainsnak"]["property"] == ids.AVAILABILITY]
+    assert len(ended) == 1 and ids.END_TIME in ended[0]["qualifiers"]
+    assert ids.STATED_IN_DATASET not in refs_of(ended[0])[0]
+
+
+def test_only_the_exporters_old_references_are_inferred_and_recited():
+    theirs_q2 = {"id": "t1", "mainsnak": {"property": ids.EXACT_MATCH, "datavalue": string("x")},
+                 "references": [legacy_ref(ids.WIKIDATA, None)]}  # Q2 without a retrieved date: not our shape
+    theirs_extra = {"id": "t2", "mainsnak": {"property": ids.EXACT_MATCH, "datavalue": string("y")},
+                    "references": [{"snaks": {**legacy_ref(ids.EVERYMEDIAWIKI)["snaks"],
+                                              "P99": [{"datavalue": string("z")}]}}]}
+    mixed = {"id": "m", "mainsnak": {"property": ids.DOMAIN_NAME, "datavalue": string("x.example")},
+             "references": [legacy_ref(ids.EVERYMEDIAWIKI), legacy_ref("Q5")]}
+    assert not written_by_exporter(theirs_q2) and not written_by_exporter(theirs_extra)
+    assert written_by_exporter(mixed)
+    entity = {"claims": {ids.EXACT_MATCH: [theirs_q2, theirs_extra], ids.DOMAIN_NAME: [mixed]}}
+    assert owned.infer(entity) == {"m": ids.DOMAIN_NAME}
+    edit = diff(desired.build(record(), EXT_MAP), entity, {"m"})
+    (changed,) = [c for c in edit.claims if "id" in c]
+    assert changed["id"] == "m" and changed["references"][1] == legacy_ref("Q5")  # another dataset is kept
 
 
 # --- a fake Librarybase ---
@@ -231,6 +330,9 @@ class FakeLibrarybase:
         self.edits: list[dict] = []
         self.conflict_next = False
         self.created: list[str] = []
+        self.properties: dict[str, dict] = {}
+        self.omit_claims = False
+        """Answer edits without the entity's statements, as an older Wikibase might."""
         self.timeouts: list[str] = []
         """What the next creates do instead of answering: "saved" (time out after saving) or "lost"."""
 
@@ -262,6 +364,17 @@ class FakeLibrarybase:
         if action == "query" and params.get("list") == "usercontribs":
             return httpx.Response(200, json={"query": {"usercontribs": [
                 {"title": f"Item:{q}"} for q in reversed(self.created)]}})
+        if action == "wbsearchentities":
+            term = params["search"].casefold()
+            return httpx.Response(200, json={"search": [
+                {"id": p, "label": e["labels"]["en"]["value"], "datatype": e["datatype"]}
+                for p, e in self.properties.items() if e["labels"]["en"]["value"].casefold().startswith(term)]})
+        if action == "wbeditentity" and params.get("new") == "property":
+            data = json.loads(params["data"])
+            pid = f"P{900 + len(self.properties)}"
+            self.properties[pid] = data
+            self.edits.append({"id": None, "data": data})
+            return httpx.Response(200, json={"entity": {"id": pid, "lastrevid": 1}})
         if action == "wbgetentities":
             return httpx.Response(200, json={"entities": {
                 q: copy.deepcopy(self.entities.get(q, {"id": q, "missing": ""})) for q in params["ids"].split("|")}})
@@ -293,12 +406,16 @@ class FakeLibrarybase:
                     else:
                         c = {**c, "id": f"{e['id']}$n{len(self.edits)}-{len(e['claims'].get(prop, []))}"}
                         e["claims"].setdefault(prop, []).append(c)
-            return httpx.Response(200, json={"entity": {"id": e["id"], "lastrevid": e["lastrevid"]}})
+            answer = {"id": e["id"], "lastrevid": e["lastrevid"]}
+            if not self.omit_claims:
+                answer["claims"] = copy.deepcopy(e["claims"])
+            return httpx.Response(200, json={"entity": answer})
         return httpx.Response(400, json={"error": {"code": "unknown", "info": action}})
 
 
 @pytest.fixture
-def lb():
+def lb(monkeypatch):
+    monkeypatch.setattr(ids, "STATED_IN", "P999")
     fake = FakeLibrarybase()
     client = LibrarybaseClient("test", "https://lb.test/w/api.php", transport=httpx.MockTransport(fake.handler),
                                sleep=lambda s: None, edit_interval=1.0)
@@ -346,6 +463,98 @@ def test_export_creates_then_skips_then_updates(engine, lb):
     assert r.updated == 1 and r.changes == {"update P75": 1}
     versions = fake.entities[qid]["claims"][ids.MEDIAWIKI_VERSION]
     assert [c["mainsnak"]["datavalue"]["value"] for c in versions] == ["1.44.0"]
+
+
+def recorded(engine, qid):
+    with engine.connect() as conn:
+        return dict(conn.execute(select(schema.lb_claim.c.guid, schema.lb_claim.c.recorded_by)
+                                 .where(schema.lb_claim.c.qid == qid)).all())
+
+
+@pytest.mark.postgres
+def test_export_records_the_claims_it_writes(engine, lb):
+    fake, client = lb
+    wid = add_wiki(engine, Listing("wikiapiary", "1", site_url="https://ex.example"))
+    fake.omit_claims = True  # then the item is read back for its claim ids
+    (_, qid), = export(engine, client).created
+    assert recorded(engine, qid) == dict.fromkeys(all_ids(fake.entities[qid]), "written")
+
+    fake.omit_claims = False
+    fake.entities[qid]["claims"][ids.MEDIAWIKI_VERSION][0]["id"] = "someone-else"  # as if replaced by another
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE wiki_fact SET value = '\"1.44.0\"' WHERE wiki_id = :w AND key = 'mw_version'"),
+                     {"w": wid})
+    r = export(engine, client)
+    assert r.updated == 0 and r.unchanged == 1  # not ours: left as it is
+
+
+@pytest.mark.postgres
+def test_export_infers_and_recites_an_item_written_before_claims_were_recorded(engine, lb):
+    fake, client = lb
+    add_wiki(engine, Listing("wikiapiary", "1", site_url="https://ex.example"))
+    (_, qid), = export(engine, client).created
+    with engine.begin() as conn:  # as the exporter left it before 2026-12-14
+        conn.execute(text("DELETE FROM lb_claim"))
+        conn.execute(text("UPDATE lb_item SET claims_recorded_at = NULL, exported_hash = 'old'"))
+    e = fake.entities[qid]
+    for cs in e["claims"].values():
+        for c in cs:
+            if c.get("references"):
+                c["references"] = [legacy_ref(ids.EVERYMEDIAWIKI, T1)]
+    foreign = Statement(ids.INTERNET_ARCHIVE_ID, string("theirs"),
+                        references=(reference(ids.WIKIAPIARY, None, None),)).claim()
+    e["claims"][ids.INTERNET_ARCHIVE_ID] = [{**foreign, "id": "theirs"}]
+    before = copy.deepcopy(e)
+
+    dry = export(engine, client, dry_run=True)
+    assert dry.updated == 1 and recorded(engine, qid) == {}  # a dry run records nothing
+    r = export(engine, client)
+    assert r.updated == 1 and not r.errors
+    after = fake.entities[qid]
+    assert all_ids(after) == all_ids(before)  # nothing added or removed
+    assert after["claims"][ids.INTERNET_ARCHIVE_ID] == before["claims"][ids.INTERNET_ARCHIVE_ID]
+    for prop, cs in after["claims"].items():
+        for c in cs:
+            assert all(ids.STATED_IN_DATASET not in ref["snaks"] for ref in c.get("references", [])), prop
+    assert set(recorded(engine, qid).values()) == {"inferred"}
+    assert "theirs" not in recorded(engine, qid)
+    assert export(engine, client, force=True).unchanged == 1  # recited once only
+
+
+@pytest.mark.postgres
+def test_export_refuses_to_write_before_stated_in_exists(engine, lb, monkeypatch):
+    fake, client = lb
+    add_wiki(engine, Listing("wikiapiary", "1", site_url="https://ex.example"))
+    monkeypatch.setattr(ids, "STATED_IN", "PNEW")
+    fake.properties["P22"] = {"labels": {"en": {"value": "stated in dataset"}}, "datatype": "wikibase-item"}
+    with pytest.raises(LibrarybaseError):
+        export(engine, client)
+    assert not fake.edits
+    assert export(engine, client, dry_run=True).created
+    assert ids.STATED_IN == "PNEW"  # "stated in dataset" is not it
+
+
+def test_stated_in_is_found_by_label_before_it_is_created(lb, monkeypatch):
+    from everymediawiki.librarybase.export import resolve_stated_in
+    fake, client = lb
+    monkeypatch.setattr(ids, "STATED_IN", "PNEW")
+    fake.properties["P22"] = {"labels": {"en": {"value": "stated in dataset"}}, "datatype": "wikibase-item"}
+    assert resolve_stated_in(client) is None and not fake.edits
+    pid = resolve_stated_in(client, create=True)
+    assert ids.STATED_IN == pid and fake.properties[pid]["datatype"] == "wikibase-item"
+    assert fake.properties[pid]["descriptions"]["en"]["value"] == ids.STATED_IN_DESCRIPTION
+    monkeypatch.setattr(ids, "STATED_IN", "PNEW")  # another run, or World News, finds the same one
+    assert resolve_stated_in(client, create=True) == pid and len(fake.edits) == 1
+
+
+def test_a_stated_in_of_another_datatype_is_refused(lb, monkeypatch):
+    from everymediawiki.librarybase.export import resolve_stated_in
+    fake, client = lb
+    monkeypatch.setattr(ids, "STATED_IN", "PNEW")
+    fake.properties["P5"] = {"labels": {"en": {"value": "Stated in"}}, "datatype": "string"}
+    with pytest.raises(LibrarybaseError):
+        resolve_stated_in(client, create=True)
+    assert not fake.edits
 
 
 @pytest.mark.postgres
