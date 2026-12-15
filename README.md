@@ -240,8 +240,10 @@ retrieved dates.
 The export is additive: it never removes a statement, and it changes only
 statements it wrote, whose claim ids it records in `lb_claim` (on items
 exported before ids were recorded, they are inferred once from the old P22
-references), so values others entered are left as they are. Nothing is written
-until `ids.STATED_IN` names the "stated in" property; `--dry-run --diff-file
+references), so values others entered are left as they are. Each export looks
+the "stated in" property up by its English label (as the World News exporter
+does), and nothing is written until it exists; `emw librarybase stated-in
+--create` creates it if no property has that label; `--dry-run --diff-file
 FILE` writes each edit it would make as JSON lines for review. `unreachable` is not written: it is usually a passing failure. A
 wiki whose statements haven't changed since the last export is skipped without
 reading its item; one whose item already says it all gets no edit. Edits are at

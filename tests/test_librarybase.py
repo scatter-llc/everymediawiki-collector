@@ -330,6 +330,7 @@ class FakeLibrarybase:
         self.edits: list[dict] = []
         self.conflict_next = False
         self.created: list[str] = []
+        self.properties: dict[str, dict] = {}
         self.omit_claims = False
         """Answer edits without the entity's statements, as an older Wikibase might."""
         self.timeouts: list[str] = []
@@ -363,6 +364,17 @@ class FakeLibrarybase:
         if action == "query" and params.get("list") == "usercontribs":
             return httpx.Response(200, json={"query": {"usercontribs": [
                 {"title": f"Item:{q}"} for q in reversed(self.created)]}})
+        if action == "wbsearchentities":
+            term = params["search"].casefold()
+            return httpx.Response(200, json={"search": [
+                {"id": p, "label": e["labels"]["en"]["value"], "datatype": e["datatype"]}
+                for p, e in self.properties.items() if e["labels"]["en"]["value"].casefold().startswith(term)]})
+        if action == "wbeditentity" and params.get("new") == "property":
+            data = json.loads(params["data"])
+            pid = f"P{900 + len(self.properties)}"
+            self.properties[pid] = data
+            self.edits.append({"id": None, "data": data})
+            return httpx.Response(200, json={"entity": {"id": pid, "lastrevid": 1}})
         if action == "wbgetentities":
             return httpx.Response(200, json={"entities": {
                 q: copy.deepcopy(self.entities.get(q, {"id": q, "missing": ""})) for q in params["ids"].split("|")}})
@@ -514,10 +526,35 @@ def test_export_refuses_to_write_before_stated_in_exists(engine, lb, monkeypatch
     fake, client = lb
     add_wiki(engine, Listing("wikiapiary", "1", site_url="https://ex.example"))
     monkeypatch.setattr(ids, "STATED_IN", "PNEW")
+    fake.properties["P22"] = {"labels": {"en": {"value": "stated in dataset"}}, "datatype": "wikibase-item"}
     with pytest.raises(LibrarybaseError):
         export(engine, client)
     assert not fake.edits
     assert export(engine, client, dry_run=True).created
+    assert ids.STATED_IN == "PNEW"  # "stated in dataset" is not it
+
+
+def test_stated_in_is_found_by_label_before_it_is_created(lb, monkeypatch):
+    from everymediawiki.librarybase.export import resolve_stated_in
+    fake, client = lb
+    monkeypatch.setattr(ids, "STATED_IN", "PNEW")
+    fake.properties["P22"] = {"labels": {"en": {"value": "stated in dataset"}}, "datatype": "wikibase-item"}
+    assert resolve_stated_in(client) is None and not fake.edits
+    pid = resolve_stated_in(client, create=True)
+    assert ids.STATED_IN == pid and fake.properties[pid]["datatype"] == "wikibase-item"
+    assert fake.properties[pid]["descriptions"]["en"]["value"] == ids.STATED_IN_DESCRIPTION
+    monkeypatch.setattr(ids, "STATED_IN", "PNEW")  # another run, or World News, finds the same one
+    assert resolve_stated_in(client, create=True) == pid and len(fake.edits) == 1
+
+
+def test_a_stated_in_of_another_datatype_is_refused(lb, monkeypatch):
+    from everymediawiki.librarybase.export import resolve_stated_in
+    fake, client = lb
+    monkeypatch.setattr(ids, "STATED_IN", "PNEW")
+    fake.properties["P5"] = {"labels": {"en": {"value": "Stated in"}}, "datatype": "string"}
+    with pytest.raises(LibrarybaseError):
+        resolve_stated_in(client, create=True)
+    assert not fake.edits
 
 
 @pytest.mark.postgres

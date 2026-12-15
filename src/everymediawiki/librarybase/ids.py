@@ -24,8 +24,13 @@ REFERENCE_URL = "P64"
 RETRIEVED = "P65"
 STATED_IN = "PNEW"
 """Item-valued "stated in": the publication, website or wiki a statement was taken from.
-Not created yet: :func:`stated_in_ready` stays False, and nothing is written, until
-this is set to the new property's id."""
+Found on Librarybase by its English label at the start of each export
+(:func:`.export.resolve_stated_in`); until then :func:`stated_in_ready` is False and
+nothing is written. The World News exporter looks it up the same way, so whichever runs
+``create`` first makes it and the other reuses it."""
+STATED_IN_LABEL = "stated in"
+STATED_IN_DESCRIPTION = "source a statement was taken from; use in references"
+STATED_IN_DATATYPE = "wikibase-item"
 DOMAIN_NAME = "P72"
 API_ENDPOINT = "P73"
 AVAILABILITY = "P74"

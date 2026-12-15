@@ -167,6 +167,33 @@ def match(engine: Engine, client: LibrarybaseClient, *, dry_run: bool = False) -
     return result
 
 
+# --- the "stated in" property ---
+
+def resolve_stated_in(client: LibrarybaseClient, *, create: bool = False) -> str | None:
+    """Find the "stated in" property by its English label and use it (``ids.STATED_IN``).
+    With ``create``, make it if there is none (a write: log in first). None if not found."""
+    if ids.stated_in_ready():
+        return ids.STATED_IN
+    found = client.properties_labelled(ids.STATED_IN_LABEL)
+    right = [pid for pid, kind in found if kind == ids.STATED_IN_DATATYPE]
+    if len(right) > 1 or (found and not right):
+        raise LibrarybaseError(f"Properties labelled {ids.STATED_IN_LABEL!r}: {found}; expected one of datatype "
+                               f"{ids.STATED_IN_DATATYPE}")
+    if right:
+        pid = right[0]
+    elif create:
+        pid, _, _ = client.edit_entity(None, {
+            "labels": {"en": {"language": "en", "value": ids.STATED_IN_LABEL}},
+            "descriptions": {"en": {"language": "en", "value": ids.STATED_IN_DESCRIPTION}},
+            "datatype": ids.STATED_IN_DATATYPE,
+        }, base_revision=None, summary="EveryMediaWiki: property for references", new="property")
+        log.info("Created %s %r", pid, ids.STATED_IN_LABEL)
+    else:
+        return None
+    ids.STATED_IN = pid
+    return pid
+
+
 # --- export ---
 
 @dataclass
@@ -220,9 +247,10 @@ def export(
     without). ``limit`` counts items created or edited. With ``dry_run``, nothing is written:
     the result says what would be. ``report`` is called with (wiki id, qid or None for a new
     item, the item as read, edit) for each edit made or, in a dry run, that would be."""
+    resolve_stated_in(client)
     if not dry_run and not ids.stated_in_ready():
-        raise LibrarybaseError("The \"stated in\" property is not set in ids.STATED_IN: "
-                               "nothing can be written until it is created")
+        raise LibrarybaseError(f"No property labelled {ids.STATED_IN_LABEL!r} on Librarybase: "
+                               "nothing can be written until it is created (emw librarybase stated-in --create)")
     result = ExportResult()
     claimed: set[int] = set()
     if create:
