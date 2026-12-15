@@ -25,6 +25,7 @@ from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 from sqlalchemy import Connection, text
 
@@ -318,6 +319,27 @@ def _wd_entities(conn: Connection) -> dict[str, dict]:
     return out
 
 
+MAX_STRING = 400
+"""Librarybase's limit on string and monolingual text values (and 500 on URLs)."""
+MAX_NAME = 250
+"""A site name longer than this is a keyword list, not a name (some reach 2,000 characters)."""
+GATE_HOSTS = ("accounts.google.com", "cloudflareaccess.com")
+GATE_PREFIXES = ("login.", "sso.", "auth.", "consent.")
+
+
+def is_gate(host: str) -> bool:
+    """A sign-in or consent page a check ends on, which is not where the site moved.
+
+    >>> is_gate("unn.cloudflareaccess.com"), is_gate("consent.yahoo.com"), is_gate("rfi.fr")
+    (True, True, False)
+    """
+    return host.startswith(GATE_PREFIXES) or any(host == g or host.endswith("." + g) for g in GATE_HOSTS)
+
+
+def _fits(value: str) -> bool:
+    return len(value) <= MAX_STRING
+
+
 def _lang(observed: dict) -> str:
     lang = str(observed.get("html_lang") or "").strip().replace("_", "-").lower()
     return lang.split("-", 1)[0] if lang else "und"
@@ -326,7 +348,8 @@ def _lang(observed: dict) -> str:
 def _website(model: Model, s, listings, observed, seen_at, check, answer, match: dict[str, str],
              places: dict[str, str], entities: dict[str, dict]) -> None:
     wd_name = next((l.name for l in listings if l.source == "news-wikidata" and l.name), None)
-    name = observed.get("site_name") or wd_name or observed.get("title")
+    site_name = observed.get("site_name") if len(str(observed.get("site_name") or "")) <= MAX_NAME else None
+    name = site_name or wd_name or observed.get("title")
     spec = model.get(f"site:{s.domain_key}", "website", (name or s.domain_key)[:250],
                      f"news website at {s.domain_key}")
     spec.match_values.append((ids.DOMAIN_NAME, s.domain_key))
@@ -343,19 +366,22 @@ def _website(model: Model, s, listings, observed, seen_at, check, answer, match:
                              Ref(GDELT, l.record_url, l.last_seen, f"{code} {country}".strip()))
 
     home = answer.url if answer else None
-    checked = (lambda key: Ref(None, (answer.final_url or answer.url) if answer else home,
-                               seen_at.get(key) or (answer.checked_at if answer else None)))
+    seen_url = home
+    if answer is not None and answer.final_url and _fits(answer.final_url) \
+            and not is_gate(urlsplit(answer.final_url).hostname or ""):
+        seen_url = answer.final_url
+    checked = (lambda key: Ref(None, seen_url, seen_at.get(key) or (answer.checked_at if answer else None)))
     if answer is not None:
         spec.add(CLASSIFIED_AS, ("item", WEBSITE_CLASS), Ref(None, home, answer.checked_at))
-    if name and observed.get("site_name"):
+    if name and site_name:
         spec.add(ids.TITLE, ("text", name, _lang(observed)), checked("site_name"))
     if observed.get("html_lang"):
         spec.add(LANGUAGE_CODE, ("string", str(observed["html_lang"])), checked("html_lang"))
-    for url in observed.get("feeds") or []:
+    for url in filter(_fits, observed.get("feeds") or []):
         spec.add(FEED_URL, ("string", url), checked("feeds"))
-    for url in observed.get("news_sitemaps") or []:
+    for url in filter(_fits, observed.get("news_sitemaps") or []):
         spec.add(NEWS_SITEMAP_URL, ("string", url), checked("news_sitemaps"))
-    if (final := observed.get("final_host")) and final != s.domain_key:
+    if (final := observed.get("final_host")) and final != s.domain_key and not is_gate(final):
         spec.add(REDIRECTS_TO, ("string", final), checked("final_host"))
 
     if qid := match.get("website"):
