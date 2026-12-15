@@ -197,3 +197,123 @@ source_sync = Table(
     Column("unlocated", Integer, nullable=False),
     Column("error", Text),
 )
+
+# --- World News (migration 0008) ---
+
+news_site = Table(
+    "news_site",
+    metadata,
+    Column("id", BigInteger, Identity(always=True), primary_key=True),
+    Column("domain", Text, nullable=False),
+    Column("domain_key", Text, nullable=False),
+    Column("status", Text, nullable=False),
+    Column("status_changed_at", TZ, nullable=False),
+    Column("created_at", TZ, nullable=False),
+    Column("next_check_at", TZ),
+    Column("last_checked_at", TZ),
+    Column("last_success_at", TZ),
+    Column("consecutive_failures", Integer, nullable=False),
+    Column("lease_owner", Text),
+    Column("lease_expires_at", TZ),
+    Column("promoted_at", TZ),
+    Column("promotion_reason", Text),
+)
+
+news_listing = Table(
+    "news_listing",
+    metadata,
+    Column("id", BigInteger, Identity(always=True), primary_key=True),
+    Column("source", Text, nullable=False),
+    Column("source_id", Text, nullable=False),
+    Column("url", Text),
+    Column("domain", Text),
+    Column("domain_key", Text),
+    Column("name", Text),
+    Column("labels", JSONB, nullable=False),
+    Column("record_url", Text),
+    Column("raw", JSONB),
+    Column("site_id", BigInteger, ForeignKey("news_site.id")),
+    Column("first_seen", TZ, nullable=False),
+    Column("last_seen", TZ, nullable=False),
+)
+
+news_check_log = Table(
+    "news_check_log",
+    metadata,
+    Column("id", BigInteger, Identity(always=True), primary_key=True),
+    Column("site_id", BigInteger, ForeignKey("news_site.id"), nullable=False),
+    Column("checked_at", TZ, nullable=False),
+    Column("outcome", Text, nullable=False),
+    Column("http_status", Integer),
+    Column("url", Text),
+    Column("final_url", Text),
+    Column("error_class", Text),
+    Column("duration_ms", Integer),
+    Column("detail", Text),
+)
+
+news_observation = Table(
+    "news_observation",
+    metadata,
+    Column("id", BigInteger, Identity(always=True), primary_key=True),
+    Column("site_id", BigInteger, ForeignKey("news_site.id"), nullable=False),
+    Column("key", Text, nullable=False),
+    Column("value", JSONB, nullable=False),
+    Column("valid_from", TZ, nullable=False),
+    Column("valid_to", TZ),
+    Column("last_confirmed", TZ, nullable=False),
+)
+
+news_wd_entity = Table(
+    "news_wd_entity",
+    metadata,
+    Column("qid", Text, primary_key=True),
+    Column("data_hash", Text, primary_key=True),
+    Column("data", JSONB, nullable=False),
+    Column("first_retrieved", TZ, nullable=False),
+    Column("last_retrieved", TZ, nullable=False),
+)
+
+news_wd_match = Table(
+    "news_wd_match",
+    metadata,
+    Column("site_id", BigInteger, ForeignKey("news_site.id"), primary_key=True),
+    Column("role", Text, primary_key=True),
+    Column("qid", Text),
+    Column("decision", Text, nullable=False),
+    Column("candidates", ARRAY(Text), nullable=False),
+    Column("rule", Text),
+    Column("decided_at", TZ, nullable=False),
+)
+
+news_place = Table(
+    "news_place",
+    metadata,
+    Column("scheme", Text, primary_key=True),
+    Column("code", Text, primary_key=True),
+    Column("qid", Text),
+    Column("label", Text),
+    Column("retrieved_at", TZ, nullable=False),
+)
+
+news_lb_entity = Table(
+    "news_lb_entity",
+    metadata,
+    Column("key", Text, primary_key=True),
+    Column("entity_id", Text, nullable=False),
+    Column("kind", Text, nullable=False),
+    Column("matched_by", Text, nullable=False),
+    Column("created_at", TZ, nullable=False),
+    Column("exported_at", TZ),
+    Column("exported_hash", Text),
+    Column("revision", BigInteger),
+)
+
+news_lb_claim = Table(
+    "news_lb_claim",
+    metadata,
+    Column("claim_id", Text, primary_key=True),
+    Column("entity_id", Text, nullable=False),
+    Column("property", Text, nullable=False),
+    Column("created_at", TZ, nullable=False),
+)

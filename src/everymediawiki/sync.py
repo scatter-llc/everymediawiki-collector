@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -168,11 +168,13 @@ def sync_source(
     from_dir: Path | None = None,
     max_pages: int | None = None,
     restart: bool = False,
+    upsert: Callable[[Connection, Iterable[Any]], tuple[int, int]] = upsert_listings,
 ) -> SyncResult:
     """Read one source into ``source_listing``. Errors are recorded and returned, not raised.
 
     ``KeyboardInterrupt`` is recorded as a failure (so the run resumes next
-    time) and then re-raised.
+    time) and then re-raised. ``upsert`` writes one page of parsed records and
+    returns (records written, records without a domain); World News passes its own.
     """
     if (client is None) == (from_dir is None):
         raise ValueError("Pass exactly one of client or from_dir")
@@ -201,7 +203,7 @@ def sync_source(
             try:
                 for page in pages_iter:
                     with engine.begin() as conn:
-                        written, unlocated = upsert_listings(conn, source.parse(page.body))
+                        written, unlocated = upsert(conn, source.parse(page.body))
                         result.pages += 1
                         result.listings += written
                         result.unlocated += unlocated
