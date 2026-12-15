@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 from urllib.parse import urlsplit
 from collections import Counter
-from collections.abc import Collection, Iterator
+from collections.abc import Callable, Collection, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
@@ -20,7 +20,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from ..domains import InvalidDomain, locate
 from ..schema import lb_item, source_listing, wiki
-from . import components, desired, ids
+from . import components, desired, ids, owned
 from .client import EditConflict, LibrarybaseClient, LibrarybaseError
 from .diff import Edit, diff
 from .wb import claim_value, value_key
@@ -214,10 +214,15 @@ def export(
     create: bool = True,
     dry_run: bool = False,
     force: bool = False,
+    report: Callable[[int, str | None, dict | None, Edit], None] | None = None,
 ) -> ExportResult:
     """Write each target wiki's statements to its item (creating one for an online wiki
     without). ``limit`` counts items created or edited. With ``dry_run``, nothing is written:
-    the result says what would be."""
+    the result says what would be. ``report`` is called with (wiki id, qid or None for a new
+    item, the item as read, edit) for each edit made or, in a dry run, that would be."""
+    if not dry_run and not ids.stated_in_ready():
+        raise LibrarybaseError("The \"stated in\" property is not set in ids.STATED_IN: "
+                               "nothing can be written until it is created")
     result = ExportResult()
     claimed: set[int] = set()
     if create:
@@ -254,6 +259,8 @@ def export(
                 else:
                     to_read[qid] = wid
         entities = dict(client.entities(to_read)) if to_read else {}
+        with engine.connect() as conn:
+            claims_of = owned.load(conn, to_read)
 
         for wid, want in wants.items():
             if limit is not None and written >= limit:
@@ -267,12 +274,13 @@ def export(
                     qid = linked[0][0]
                     if qid not in to_read:
                         continue
-                    written += _update(engine, client, result, wid, qid, want, entities.get(qid), dry_run)
+                    written += _update(engine, client, result, wid, qid, want, entities.get(qid),
+                                       claims_of.get(qid), dry_run, report)
                 elif create and records_status(records, wid) == "online":
                     if wid in claimed:
                         result.blocked.append(wid)
                         continue
-                    written += _create(engine, client, result, wid, want, dry_run)
+                    written += _create(engine, client, result, wid, want, dry_run, report)
             except LibrarybaseError as exc:
                 log.error("Wiki %d: %s", wid, exc)
                 result.errors.append((wid, str(exc)))
@@ -295,52 +303,82 @@ def _record(engine: Engine, qid: str, digest: str, revision: int | None) -> None
         conn.execute(update(lb_item).where(lb_item.c.qid == qid).values(**values))
 
 
-def _update(engine, client, result, wid, qid, want, entity, dry_run) -> int:
+def _owned(engine, qid: str, entity: dict, recorded: set[str] | None, dry_run: bool) -> set[str]:
+    """Our claim ids on ``qid``: as recorded, or (the first time) inferred and recorded."""
+    if recorded is not None:
+        return recorded
+    inferred = owned.infer(entity)
+    if not dry_run:
+        with engine.begin() as conn:
+            owned.record(conn, qid, inferred, "inferred")
+    return set(inferred)
+
+
+def _record_written(engine, client, qid: str, before: dict | None, after: dict | None) -> None:
+    """Record the claims an edit made: those on the item now that were not on it before."""
+    if after is None:
+        (_, entity), = client.entities([qid])
+        after = (entity or {}).get("claims") or {}
+    had = owned.claim_props(before)
+    made = {g: p for g, p in owned.claim_props({"claims": after}).items() if g not in had}
+    with engine.begin() as conn:
+        owned.record(conn, qid, made, "written")
+
+
+def _update(engine, client, result, wid, qid, want, entity, recorded, dry_run, report) -> int:
     if entity is None:
         result.errors.append((wid, f"{qid} does not exist on Librarybase"))
         return 0
-    edit = diff(want, entity)
+    ours = _owned(engine, qid, entity, recorded, dry_run)
+    edit = diff(want, entity, ours)
     if not edit:
         result.unchanged += 1
         if not dry_run:
             _record(engine, qid, want.digest(), None)
         return 0
     result.changes.update(edit.counts)
+    if report:
+        report(wid, qid, entity, edit)
     if dry_run:
         result.updated += 1
         return 1
     try:
-        _, rev = client.edit_entity(qid, edit.data(), base_revision=entity.get("lastrevid"), summary=SUMMARY)
+        _, rev, after = client.edit_entity(qid, edit.data(), base_revision=entity.get("lastrevid"),
+                                           summary=SUMMARY)
     except EditConflict:
         (_, entity), = client.entities([qid])
-        edit = diff(want, entity)
+        edit = diff(want, entity, ours)
         if not edit:
             result.unchanged += 1
             _record(engine, qid, want.digest(), None)
             return 0
-        _, rev = client.edit_entity(qid, edit.data(), base_revision=entity.get("lastrevid"), summary=SUMMARY)
+        _, rev, after = client.edit_entity(qid, edit.data(), base_revision=entity.get("lastrevid"),
+                                           summary=SUMMARY)
+    _record_written(engine, client, qid, entity, after)
     result.updated += 1
     _record(engine, qid, want.digest(), rev)
     return 1
 
 
-def _create(engine, client, result, wid, want, dry_run) -> int:
+def _create(engine, client, result, wid, want, dry_run, report) -> int:
     edit: Edit = diff(want, None)
     result.changes.update(edit.counts)
+    if report:
+        report(wid, None, None, edit)
     if dry_run:
         result.created.append((wid, "(new)"))
         return 1
     for attempt in (1, 2):
         since = datetime.now(UTC) - RECOVER_SLACK
         try:
-            qid, rev = client.edit_entity(None, edit.data(), base_revision=None, summary=SUMMARY)
+            qid, rev, after = client.edit_entity(None, edit.data(), base_revision=None, summary=SUMMARY)
             break
         except LibrarybaseError as exc:
             if exc.code != "uncertain":
                 raise
             found = _find_creation(engine, client, want, since)
             if found:
-                qid, rev = found
+                qid, rev, after = found
                 log.warning("Wiki %d: %s; it did save, as %s", wid, exc, qid)
                 break
             if attempt == 2:
@@ -349,11 +387,12 @@ def _create(engine, client, result, wid, want, dry_run) -> int:
     with engine.begin() as conn:
         conn.execute(insert(lb_item).values(qid=qid, wiki_id=wid, matched_by="created",
                                             exported_hash=want.digest(), exported_at=func.now(), revision=rev))
+    _record_written(engine, client, qid, None, after)
     result.created.append((wid, qid))
     return 1
 
 
-def _find_creation(engine, client, want, since) -> tuple[str, int] | None:
+def _find_creation(engine, client, want, since) -> tuple[str, int, dict] | None:
     """The item an uncertain create made, if it made one: an item this account created
     since the request that no wiki has yet and that names this wiki's domain, website
     or API endpoint. None once RECOVER_CHECKS looks find nothing; an error if several fit."""
@@ -372,7 +411,7 @@ def _find_creation(engine, client, want, since) -> tuple[str, int] | None:
                                    f"{', '.join(q for q, _ in fits)}", "uncertain")
         if fits:
             qid, entity = fits[0]
-            return qid, int(entity["lastrevid"])
+            return qid, int(entity["lastrevid"]), entity.get("claims") or {}
     return None
 
 

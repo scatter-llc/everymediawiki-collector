@@ -2,8 +2,9 @@
 
 :func:`load` reads what is known about some wikis; :func:`build` turns one
 wiki's record into the label, description and statements its item should
-carry. Every statement is referenced to the dataset it came from: a source's
-listing, or ``siteinfo`` (EveryMediaWiki's own check).
+carry. Every statement is referenced to the record it came from (see
+:mod:`.cite`): a source's listing, or the wiki's own siteinfo for what a check
+learned.
 """
 
 from __future__ import annotations
@@ -20,13 +21,16 @@ from urllib.parse import urlsplit
 from sqlalchemy import Connection, select
 
 from ..schema import component, source_listing, wiki, wiki_component, wiki_domain, wiki_fact
-from . import components, ids
-from .wb import ComponentUse, Statement, clean, day, item, reference, string, text
+from . import cite, components, ids
+from .wb import ComponentUse, Snaks, Statement, clean, day, item, reference, string, text, value_key
 
 LABEL_MAX = 250
 FACTS = ("sitename", "lang", "server", "mw_version")
 ID_LISTINGS = ("wikimedia", "miraheze")
 """Sources whose listing id is the wiki's database name."""
+REFERENCE_SCHEME = 2
+"""Part of the digest, so that every item is read again once when references change
+(2: stated in a specific source, with the record's URL)."""
 
 
 @dataclass
@@ -54,12 +58,23 @@ class WikiExport:
     description: str
     statements: list[Statement]
     uses: list[ComponentUse]
+    citations: dict[tuple[str, str | None, Any], Snaks] = field(default_factory=dict)
+    """What each source is cited by now, without a retrieved date: keyed by
+    (source, property, value key), with (source, property, None) and (source, None, None)
+    for the first of each. Used to convert references written before 2026-12-14."""
 
     def digest(self) -> str:
         """Stable hash of everything but references and the label."""
         body = [s.signature() for s in self.statements] + [u.signature() for u in self.uses]
         body.sort(key=lambda x: json.dumps(x, default=str))
+        body.append(["references", REFERENCE_SCHEME])
         return hashlib.sha256(json.dumps(body, default=str).encode()).hexdigest()
+
+    def citation(self, source: str, prop: str, key: Any) -> Snaks | None:
+        for k in ((source, prop, key), (source, prop, None), (source, None, None)):
+            if k in self.citations:
+                return self.citations[k]
+        return None
 
 
 def load(conn: Connection, wiki_ids: Collection[int]) -> list[WikiRecord]:
@@ -99,15 +114,16 @@ def load(conn: Connection, wiki_ids: Collection[int]) -> list[WikiRecord]:
     return [records[i] for i in ids_ if i in records]
 
 
-def host_of(record: WikiRecord) -> tuple[str, str] | None:
-    """(host item, dataset that says so), from a farm's own listing or else the domain."""
+def host_of(record: WikiRecord) -> tuple[str, dict | None] | None:
+    """(host item, the farm listing that says so), from a farm's own listing, or else
+    (host item, None) from the domain."""
     for listing in record.listings:
         if host := ids.SOURCE_HOSTS.get(listing["source"]):
-            return host, ids.DATASETS[listing["source"]]
+            return host, listing
     for d in record.domains:
         for suffix, host in ids.DOMAIN_HOSTS.items():
             if d["domain_key"] == suffix or d["domain_key"].endswith("." + suffix):
-                return host, ids.EVERYMEDIAWIKI
+                return host, None
     return None
 
 
@@ -159,72 +175,122 @@ def website(record: WikiRecord) -> str | None:
     return server
 
 
+class _Citer:
+    """Builds references for one wiki and remembers what each source was cited by."""
+
+    def __init__(self, record: WikiRecord):
+        self.record = record
+        self.citations: dict[tuple[str, str | None, Any], Snaks] = {}
+        self.first: dict[str, dict] = {}
+        for listing in record.listings:
+            self.first.setdefault(listing["source"], listing)
+
+    def __call__(self, source: str, prop: str, key: Any, retrieved: datetime | None,
+                 listing: Mapping | None = None) -> tuple[Snaks, ...]:
+        """The reference for ``prop`` = ``key`` learned from ``source`` (from ``listing``,
+        or the source's first listing), as a one-reference tuple; empty when there is
+        nothing to cite."""
+        if source == "siteinfo":
+            stated, url = None, cite.siteinfo(self.record.api_url, cite.SIPROP.get(prop, "general"))
+        else:
+            listing = listing or self.first.get(source)
+            found = cite.listing(source, listing["source_id"], listing.get("raw")) if listing else None
+            stated, url = found or (ids.SOURCE_ITEMS.get(source), None)
+        bare = reference(stated, url, None)
+        if not bare:
+            return ()
+        for k in ((source, prop, key), (source, prop, None), (source, None, None)):
+            self.citations.setdefault(k, bare)
+        return (reference(stated, url, retrieved),)
+
+
 def build(record: WikiRecord, component_map: Mapping[str, str],
           languages: Collection[str] | None = None) -> WikiExport:
     """The item ``record`` should have. ``languages`` are the codes Librarybase accepts for
     monolingual text; a wiki in any other language gets its title tagged ``und``."""
-    checked = (reference(ids.EVERYMEDIAWIKI, record.last_success_at),)
+    cited = _Citer(record)
+
+    def checked(prop: str, value) -> tuple[Snaks, ...]:
+        return cited("siteinfo", prop, value_key(value), record.last_success_at)
+
     statements: list[Statement] = [Statement(ids.ITEM_TYPE, item(ids.TYPE_WIKI))]
 
     # P72: the locations the wiki answers on, cited to each source that gave them.
     by_location: dict[str, dict[str, datetime]] = {}
     for d in answering(record.domains):
         refs = by_location.setdefault(location(d), {})
-        dataset = ids.DATASETS.get(d["learned_from"], ids.EVERYMEDIAWIKI)
+        source = d["learned_from"] if d["learned_from"] in ids.SOURCE_ITEMS else "siteinfo"
         seen = d["last_seen"]
-        if dataset not in refs or (seen and refs[dataset] and seen > refs[dataset]):
-            refs[dataset] = seen
+        if source not in refs or (seen and refs[source] and seen > refs[source]):
+            refs[source] = seen
     for loc, refs in by_location.items():
-        statements.append(Statement(ids.DOMAIN_NAME, string(loc), references=tuple(
-            reference(ds, seen) for ds, seen in sorted(refs.items()))))
+        value = string(loc)
+        statements.append(Statement(ids.DOMAIN_NAME, value, references=tuple(
+            r for source, seen in sorted(refs.items())
+            for r in cited(source, ids.DOMAIN_NAME, value_key(value), seen))))
 
     if record.last_success_at is not None:
         if record.api_url:
-            statements.append(Statement(ids.API_ENDPOINT, string(record.api_url), references=checked))
+            v = string(record.api_url)
+            statements.append(Statement(ids.API_ENDPOINT, v, references=checked(ids.API_ENDPOINT, v)))
         if url := website(record):
-            statements.append(Statement(ids.OFFICIAL_WEBSITE, string(url), references=checked))
+            v = string(url)
+            statements.append(Statement(ids.OFFICIAL_WEBSITE, v, references=checked(ids.OFFICIAL_WEBSITE, v)))
         name = _name(record)
         if name:
             lang = str(record.facts.get("lang") or "und")
             if languages is not None and lang not in languages:
                 lang = "und"
-            statements.append(Statement(ids.TITLE, text(name, lang), references=checked))
+            v = text(name, lang)
+            statements.append(Statement(ids.TITLE, v, references=checked(ids.TITLE, v)))
         if version := record.facts.get("mw_version"):
-            statements.append(Statement(ids.MEDIAWIKI_VERSION, string(str(version)), references=checked))
+            v = string(str(version))
+            statements.append(Statement(ids.MEDIAWIKI_VERSION, v, references=checked(ids.MEDIAWIKI_VERSION, v)))
 
     if host := host_of(record):
-        qid, dataset = host
-        seen = record.last_success_at if dataset == ids.EVERYMEDIAWIKI else _seen(record, dataset)
-        statements.append(Statement(ids.HOST, item(qid), references=(reference(dataset, seen),)))
+        qid, farm = host
+        v = item(qid)
+        if farm is not None:
+            refs = cited(farm["source"], ids.HOST, qid, farm["last_seen"], farm)
+        else:
+            refs = cited("siteinfo", ids.HOST, qid, record.last_success_at)
+        statements.append(Statement(ids.HOST, v, references=refs))
 
     for listing in record.listings:
         source, sid, raw = listing["source"], listing["source_id"], listing["raw"] or {}
-        ref = (reference(ids.DATASETS[source], listing["last_seen"]),) if source in ids.DATASETS else ()
+
+        def ref(prop: str, value) -> tuple[Snaks, ...]:
+            return cited(source, prop, value_key(value), listing["last_seen"], listing)
+
         if source in ID_LISTINGS:
-            statements.append(Statement(ids.DATABASE_CODE, string(sid), references=ref))
+            v = string(sid)
+            statements.append(Statement(ids.DATABASE_CODE, v, references=ref(ids.DATABASE_CODE, v)))
         elif source == "wikidata" and "#" not in sid:
             # Q1#host is one of several websites of Q1: that item describes more than this wiki.
-            statements.append(Statement(ids.EXACT_MATCH, string(f"http://www.wikidata.org/entity/{sid}"),
-                                        references=ref))
+            v = string(f"http://www.wikidata.org/entity/{sid}")
+            statements.append(Statement(ids.EXACT_MATCH, v, references=ref(ids.EXACT_MATCH, v)))
         elif source == "wikibase-world":
-            statements.append(Statement(ids.EXACT_MATCH, string(f"https://wikibase.world/entity/{sid}"),
-                                        references=ref))
-            for url in raw.get("exact_match") or ():
-                statements.append(Statement(ids.EXACT_MATCH, string(url), references=ref))
+            for url in (f"https://wikibase.world/entity/{sid}", *(raw.get("exact_match") or ())):
+                v = string(url)
+                statements.append(Statement(ids.EXACT_MATCH, v, references=ref(ids.EXACT_MATCH, v)))
         elif source == "wikiapiary":
             ia = (raw.get("template") or {}).get("Internet Archive identifier")
             if ia and str(ia).strip():
-                statements.append(Statement(ids.INTERNET_ARCHIVE_ID, string(str(ia).strip()), references=ref))
+                v = string(str(ia).strip())
+                statements.append(Statement(ids.INTERNET_ARCHIVE_ID, v, references=ref(ids.INTERNET_ARCHIVE_ID, v)))
 
     if record.status in ids.STATUS_ITEMS:
+        qid = ids.STATUS_ITEMS[record.status]
         statements.append(Statement(
-            ids.AVAILABILITY, item(ids.STATUS_ITEMS[record.status]),
+            ids.AVAILABILITY, item(qid),
             qualifiers=((ids.START_TIME, day(record.status_changed_at)),),
-            references=(reference(ids.EVERYMEDIAWIKI, record.last_checked_at),),
+            references=cited("siteinfo", ids.AVAILABILITY, qid, record.last_checked_at),
         ))
 
     statements = _dedupe(statements)
-    uses = component_uses(record, component_map, checked)
+    uses = component_uses(record, component_map, {
+        prop: cited("siteinfo", prop, None, record.last_success_at)
+        for prop in (ids.USES_EXTENSION, ids.USES_SKIN)})
     name = _name(record)
     where = primary_location(record) or f"wiki {record.id}"
     return WikiExport(
@@ -233,10 +299,12 @@ def build(record: WikiRecord, component_map: Mapping[str, str],
         description=f"MediaWiki wiki at {where}",
         statements=statements,
         uses=uses,
+        citations=cited.citations,
     )
 
 
-def component_uses(record: WikiRecord, component_map: Mapping[str, str], refs) -> list[ComponentUse]:
+def component_uses(record: WikiRecord, component_map: Mapping[str, str],
+                   refs: Mapping[str, tuple[Snaks, ...]]) -> list[ComponentUse]:
     """Extensions and skins in use now, and those whose use ended (with when), by item.
     Components without a Librarybase item are left out."""
     current: dict[tuple[str, str], str | None] = {}
@@ -251,8 +319,9 @@ def component_uses(record: WikiRecord, component_map: Mapping[str, str], refs) -
             current[(prop, qid)] = current.get((prop, qid)) or c["version"]
         else:
             ended[(prop, qid)] = max(c["valid_to"], ended.get((prop, qid), c["valid_to"]))
-    uses = [ComponentUse(p, q, v, None, refs) for (p, q), v in current.items()]
-    uses += [ComponentUse(p, q, None, when, refs) for (p, q), when in ended.items() if (p, q) not in current]
+    uses = [ComponentUse(p, q, v, None, refs.get(p, ())) for (p, q), v in current.items()]
+    uses += [ComponentUse(p, q, None, when, refs.get(p, ()))
+             for (p, q), when in ended.items() if (p, q) not in current]
     uses.sort(key=lambda u: (u.prop, int(u.qid[1:])))
     return uses
 
@@ -262,13 +331,6 @@ def _name(record: WikiRecord) -> str | None:
     for name in (record.facts.get("sitename"), record.site_name):
         if isinstance(name, str) and clean(name):
             return clean(name)
-    return None
-
-
-def _seen(record: WikiRecord, dataset: str) -> datetime | None:
-    for listing in record.listings:
-        if ids.DATASETS.get(listing["source"]) == dataset:
-            return listing["last_seen"]
     return None
 
 

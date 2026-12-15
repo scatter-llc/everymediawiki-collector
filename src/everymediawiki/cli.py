@@ -106,6 +106,8 @@ def build_parser() -> argparse.ArgumentParser:
     lbe.add_argument("--wiki", type=int, nargs="+", metavar="ID", help="these wikis only")
     lbe.add_argument("--no-create", action="store_true", help="only update items that exist")
     lbe.add_argument("--force", action="store_true", help="read every item, even if nothing changed since the last export")
+    lbe.add_argument("--diff-file", type=Path, metavar="FILE",
+                     help="write each edit (and the statements it changes, as they were) to FILE as JSON lines")
 
     cap = sources_cmd.add_parser("capture", help="save raw source pages as JSON files")
     cap.add_argument("names", **names)
@@ -325,8 +327,13 @@ def cmd_librarybase(args, settings: Settings) -> int:
             return 0
         if not args.dry_run:
             client.login(*settings.librarybase_login())
-        r = export(engine, client, wiki_ids=args.wiki, limit=args.limit, create=not args.no_create,
-                   dry_run=args.dry_run, force=args.force)
+        out = args.diff_file.open("w") if args.diff_file else None
+        try:
+            r = export(engine, client, wiki_ids=args.wiki, limit=args.limit, create=not args.no_create,
+                       dry_run=args.dry_run, force=args.force, report=_diff_writer(out) if out else None)
+        finally:
+            if out:
+                out.close()
     verb = "would create" if args.dry_run else "created"
     print(f"export: {r.wikis} wiki(s) read; {verb} {len(r.created)}, "
           f"{'would update' if args.dry_run else 'updated'} {r.updated}, {r.unchanged} unchanged, "
@@ -343,6 +350,19 @@ def cmd_librarybase(args, settings: Settings) -> int:
     for wid, err in r.errors[:20]:
         print(f"  wiki {wid}: {err}", file=sys.stderr)
     return 1 if r.errors else 0
+
+
+def _diff_writer(out):
+    import json
+
+    def write(wiki_id, qid, entity, edit):
+        before = {c["id"]: c for cs in ((entity or {}).get("claims") or {}).values() for c in cs}
+        out.write(json.dumps({
+            "wiki": wiki_id, "qid": qid, "counts": edit.counts, "labels": edit.labels,
+            "descriptions": edit.descriptions,
+            "claims": [{"before": before.get(c.get("id")), "after": c} for c in edit.claims],
+        }, ensure_ascii=False) + "\n")
+    return write
 
 
 def cmd_sources_merge(settings: Settings) -> int:

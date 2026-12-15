@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -96,9 +97,13 @@ def snak_group(snaks: Snaks) -> tuple[dict[str, list], list[str]]:
     return grouped, list(grouped)
 
 
-def reference(dataset: str, retrieved: datetime | None) -> Snaks:
-    """A reference: stated in ``dataset``, retrieved on that day."""
-    snaks: list[tuple[str, DataValue]] = [(ids.STATED_IN_DATASET, item(dataset))]
+def reference(stated_in: str | None, url: str | None, retrieved: datetime | None) -> Snaks:
+    """A reference: stated in ``stated_in`` (an item), at ``url``, retrieved on that day."""
+    snaks: list[tuple[str, DataValue]] = []
+    if stated_in is not None:
+        snaks.append((ids.STATED_IN, item(stated_in)))
+    if url is not None:
+        snaks.append((ids.REFERENCE_URL, string(url)))
     if retrieved is not None:
         snaks.append((ids.RETRIEVED, day(retrieved)))
     return tuple(snaks)
@@ -161,22 +166,62 @@ def qualifier_values(claim: Claim, prop: str) -> list[DataValue]:
     return [s["datavalue"] for s in claim.get("qualifiers", {}).get(prop, []) if "datavalue" in s]
 
 
-def cited_datasets(claim: Claim) -> set[str]:
-    out = set()
+def legacy_dataset(ref: dict) -> str | None:
+    """The dataset a reference written before 2026-12-14 cites: one stated in dataset
+    (P22) snak naming one of the exporter's datasets, at most a retrieved date (P65)
+    beside it, and nothing else. None for any other reference."""
+    snaks = ref.get("snaks", {})
+    if set(snaks) - {ids.STATED_IN_DATASET, ids.RETRIEVED}:
+        return None
+    cited = snaks.get(ids.STATED_IN_DATASET, [])
+    if len(cited) != 1 or "datavalue" not in cited[0] or len(snaks.get(ids.RETRIEVED, [])) > 1:
+        return None
+    qid = value_key(cited[0]["datavalue"])
+    return qid if qid in ids.LEGACY_DATASETS else None
+
+
+def written_by_exporter(claim: Claim) -> bool:
+    """Whether a claim on an item read before claim ids were recorded was written by the
+    exporter: one of its references has the exporter's old shape. Only a dataset item
+    created for the exporter counts on its own; Wikidata (Q2) is cited by others too, so
+    a Q2 reference counts only beside a retrieved date and nothing else, the way the
+    exporter wrote it."""
     for ref in claim.get("references", []):
-        for s in ref.get("snaks", {}).get(ids.STATED_IN_DATASET, []):
-            if "datavalue" in s:
-                out.add(value_key(s["datavalue"]))
+        ds = legacy_dataset(ref)
+        if ds is not None and (ds != ids.WIKIDATA or ids.RETRIEVED in ref.get("snaks", {})):
+            return True
+    return False
+
+
+def legacy_retrieved(ref: dict) -> DataValue | None:
+    found = ref.get("snaks", {}).get(ids.RETRIEVED, [])
+    return found[0].get("datavalue") if found else None
+
+
+def recited(claim: Claim, citation: Callable[[dict], Snaks | None]) -> Claim | None:
+    """``claim`` with each old-style reference replaced by ``citation(ref)`` (keeping its
+    retrieved date), or None if it has none to replace. Other references, and old ones
+    with no citation, are kept as they are."""
+    refs = claim.get("references", [])
+    new_refs, changed = [], False
+    for ref in refs:
+        cite = citation(ref) if legacy_dataset(ref) else None
+        if not cite:
+            new_refs.append(ref)
+            continue
+        snaks = list(cite)
+        if (when := legacy_retrieved(ref)) is not None:
+            snaks.append((ids.RETRIEVED, when))
+        grouped, order = snak_group(tuple(snaks))
+        new = {"snaks": grouped, "snaks-order": order}
+        if new not in new_refs:
+            new_refs.append(new)
+        changed = True
+    if not changed:
+        return None
+    out = copy.deepcopy(claim)
+    out["references"] = new_refs
     return out
-
-
-OUR_DATASETS = frozenset(q for q in ids.DATASETS.values() if q != ids.DATASETS["wikidata"])
-"""Datasets only this exporter cites. A statement citing one of them was written by
-the exporter, so the exporter may change it. Wikidata (Q2) is cited by others too."""
-
-
-def is_ours(claim: Claim) -> bool:
-    return bool(cited_datasets(claim) & OUR_DATASETS)
 
 
 def with_value(claim: Claim, stmt: Statement) -> Claim:

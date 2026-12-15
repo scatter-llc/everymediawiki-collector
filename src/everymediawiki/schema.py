@@ -160,6 +160,17 @@ lb_item = Table(
     Column("exported_at", TZ),
     Column("exported_hash", Text),
     Column("revision", BigInteger),
+    Column("claims_recorded_at", TZ),
+)
+
+lb_claim = Table(
+    "lb_claim",
+    metadata,
+    Column("guid", Text, primary_key=True),
+    Column("qid", Text, ForeignKey("lb_item.qid"), nullable=False),
+    Column("property", Text, nullable=False),
+    Column("recorded_by", Text, nullable=False),
+    Column("recorded_at", TZ, nullable=False),
 )
 
 lb_component = Table(

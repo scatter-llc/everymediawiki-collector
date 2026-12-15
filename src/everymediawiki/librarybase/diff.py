@@ -3,10 +3,12 @@
 The rules keep the export additive:
 
 * nothing is ever removed;
-* a statement is changed only if it cites one of the exporter's own datasets
-  (so it was written by the exporter); others are left as they are;
+* a statement is changed only if the exporter wrote it: its id is in ``owned``
+  (see :mod:`.owned`); others are left as they are;
 * references are written with a statement and not refreshed afterwards, so an
-  unchanged wiki causes no edit.
+  unchanged wiki causes no edit. The one exception: a reference of ours in the
+  shape written before 2026-12-14 (stated in dataset, P22) is replaced once by
+  one naming the specific source and record, keeping its retrieved date.
 
 Per property:
 
@@ -26,14 +28,15 @@ Per property:
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Any
 
 from . import ids
 from .desired import WikiExport
 from .wb import (
-    Claim, ComponentUse, Statement, claim_value, day, is_ours, qualifier_values, string, value_key,
-    with_qualifier, with_value,
+    Claim, ComponentUse, Statement, claim_value, day, legacy_dataset, qualifier_values, recited, string,
+    value_key, with_qualifier, with_value,
 )
 
 ONCE = frozenset({ids.ITEM_TYPE, ids.DATABASE_CODE, ids.TITLE, ids.HOST, ids.OFFICIAL_WEBSITE})
@@ -73,11 +76,15 @@ class Edit:
         return out
 
 
-def diff(want: WikiExport, entity: dict | None) -> Edit:
-    """The edit that brings ``entity`` (None for a new item) up to ``want``."""
+def diff(want: WikiExport, entity: dict | None, owned: Collection[str] = frozenset()) -> Edit:
+    """The edit that brings ``entity`` (None for a new item) up to ``want``. ``owned`` are
+    the ids of the statements on it the exporter wrote."""
     entity = entity or {}
     claims: dict[str, list[Claim]] = entity.get("claims") or {}
     edit = Edit()
+
+    def is_ours(claim: Claim) -> bool:
+        return claim.get("id") in owned
 
     if "en" not in (entity.get("labels") or {}) and want.label:
         edit.labels["en"] = want.label
@@ -98,15 +105,44 @@ def diff(want: WikiExport, entity: dict | None) -> Edit:
             if all(value_key(claim_value(c)) != stmt.key for c in have):
                 _add(edit, stmt)
         elif stmt.prop in LATEST:
-            _latest(edit, stmt, have)
+            _latest(edit, stmt, have, is_ours)
         elif stmt.prop == ids.AVAILABILITY:
-            _status(edit, stmt, have)
+            _status(edit, stmt, have, is_ours)
         else:
             raise ValueError(f"no rule for {stmt.prop}")
 
     for prop in (ids.USES_EXTENSION, ids.USES_SKIN):
-        _components(edit, [u for u in want.uses if u.prop == prop], claims.get(prop, []))
+        _components(edit, [u for u in want.uses if u.prop == prop], claims.get(prop, []), is_ours)
+    _recite(edit, want, claims, is_ours)
     return edit
+
+
+def _recite(edit: Edit, want: WikiExport, claims: dict[str, list[Claim]], is_ours) -> None:
+    """Replace the old-style references on our statements, in the changes already made
+    to them and on the statements not otherwise changed."""
+    def cite(claim: Claim) -> Claim | None:
+        prop, key = claim["mainsnak"]["property"], value_key(claim_value(claim))
+
+        def citation(ref: dict):
+            ds = legacy_dataset(ref)
+            source = ids.LEGACY_SOURCES.get(ds) if ds else None
+            return want.citation(source, prop, key) if source else None
+        return recited(claim, citation)
+
+    changing = {c["id"]: n for n, c in enumerate(edit.claims) if "id" in c}
+    for prop, have in claims.items():
+        for c in have:
+            if not is_ours(c):
+                continue
+            n = changing.get(c["id"])
+            new = cite(edit.claims[n] if n is not None else c)
+            if new is None:
+                continue
+            if n is not None:
+                edit.claims[n] = new
+            else:
+                edit.claims.append(new)
+            edit.note("cite", prop)
 
 
 def _wikibase(key: Any) -> Any:
@@ -119,7 +155,7 @@ def _add(edit: Edit, stmt: Statement) -> None:
     edit.note("add", stmt.prop)
 
 
-def _latest(edit: Edit, stmt: Statement, have: list[Claim]) -> None:
+def _latest(edit: Edit, stmt: Statement, have: list[Claim], is_ours) -> None:
     if any(value_key(claim_value(c)) == stmt.key for c in have):
         return
     ours = [c for c in have if is_ours(c)]
@@ -135,7 +171,7 @@ def _open(claim: Claim) -> bool:
     return not qualifier_values(claim, ids.END_TIME)
 
 
-def _status(edit: Edit, stmt: Statement, have: list[Claim]) -> None:
+def _status(edit: Edit, stmt: Statement, have: list[Claim], is_ours) -> None:
     if stmt.key in NOT_WRITTEN_STATUSES:
         return
     current = [c for c in have if _open(c)]
@@ -149,7 +185,7 @@ def _status(edit: Edit, stmt: Statement, have: list[Claim]) -> None:
     _add(edit, stmt)
 
 
-def _components(edit: Edit, uses: list[ComponentUse], have: list[Claim]) -> None:
+def _components(edit: Edit, uses: list[ComponentUse], have: list[Claim], is_ours) -> None:
     by_item: dict[Any, list[Claim]] = {}
     for c in have:
         by_item.setdefault(value_key(claim_value(c)), []).append(c)

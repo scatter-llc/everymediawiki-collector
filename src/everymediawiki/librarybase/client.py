@@ -224,8 +224,10 @@ class LibrarybaseClient:
             self._csrf = self.get(action="query", meta="tokens")["query"]["tokens"]["csrftoken"]
         return self._csrf
 
-    def edit_entity(self, qid: str | None, data: dict, *, base_revision: int | None, summary: str) -> tuple[str, int]:
-        """Create an item (``qid`` None) or edit one; returns (qid, new revision)."""
+    def edit_entity(self, qid: str | None, data: dict, *, base_revision: int | None,
+                    summary: str) -> tuple[str, int, dict | None]:
+        """Create an item (``qid`` None) or edit one; returns (qid, new revision, the
+        entity's statements after the edit by property, or None if the answer left them out)."""
         if self.user is None:
             raise LibrarybaseError("Not logged in")
         params: dict[str, Any] = {"action": "wbeditentity", "data": json.dumps(data, ensure_ascii=False),
@@ -238,4 +240,5 @@ class LibrarybaseClient:
                 params["baserevid"] = str(base_revision)
         body = self._request("POST", params, edit=True)
         e = body["entity"]
-        return e["id"], int(e["lastrevid"])
+        claims = e.get("claims")
+        return e["id"], int(e["lastrevid"]), claims if isinstance(claims, dict) else None

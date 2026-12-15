@@ -12,6 +12,7 @@ from collections.abc import Mapping
 EXACT_MATCH = "P1"
 ITEM_TYPE = "P19"
 STATED_IN_DATASET = "P22"
+"""Cited by references written before 2026-12-14; see :data:`LEGACY_DATASETS`."""
 INTERNET_ARCHIVE_ID = "P24"
 DATABASE_CODE = "P34"
 TITLE = "P35"
@@ -19,7 +20,12 @@ HOST = "P37"
 OFFICIAL_WEBSITE = "P41"
 START_TIME = "P45"
 END_TIME = "P46"
+REFERENCE_URL = "P64"
 RETRIEVED = "P65"
+STATED_IN = "PNEW"
+"""Item-valued "stated in": the publication, website or wiki a statement was taken from.
+Not created yet: :func:`stated_in_ready` stays False, and nothing is written, until
+this is set to the new property's id."""
 DOMAIN_NAME = "P72"
 API_ENDPOINT = "P73"
 AVAILABILITY = "P74"
@@ -48,7 +54,33 @@ STATUS_ITEMS: Mapping[str, str] = {
     "defunct": "Q263842",
 }
 
-# --- datasets (P22 values) ---
+# --- where each source's records are published ("stated in" values) ---
+WIKIAPIARY = "Q263843"
+WIKIBASE_WORLD_WIKI = "Q267657"
+WIKIDATA = "Q2"
+META_WIKIMEDIA = "Q249256"
+META_MIRAHEZE = "Q278296"
+META_WEIRDGLOOP = "Q265222"
+SOURCE_ITEMS: Mapping[str, str] = {
+    "wikiapiary": WIKIAPIARY,
+    "wikibase-world": WIKIBASE_WORLD_WIKI,
+    "wikimedia": META_WIKIMEDIA,
+    "miraheze": META_MIRAHEZE,
+    "wikibase-cloud": WIKIBASE_CLOUD,
+    "wikigg": WIKI_GG,
+    "weirdgloop": META_WEIRDGLOOP,
+    "wikidata": WIKIDATA,
+}
+""""Stated in" item for each source: the wiki or website whose record was read.
+Weird Gloop wikis found only on its homepage cite :data:`WEIRD_GLOOP` instead.
+What a check learned (``siteinfo``) cites the wiki's own API URL and no item."""
+
+
+def stated_in_ready() -> bool:
+    return STATED_IN.startswith("P") and STATED_IN[1:].isdigit()
+
+
+# --- legacy datasets (P22 values written before 2026-12-14) ---
 EVERYMEDIAWIKI = "Q263850"
 """The collector's own checks."""
 DATASETS: Mapping[str, str] = {
@@ -62,7 +94,10 @@ DATASETS: Mapping[str, str] = {
     "wikidata": "Q2",
     "siteinfo": EVERYMEDIAWIKI,
 }
-"""Dataset item for each source name (and ``siteinfo``, what a check learned)."""
+"""Dataset item each source name (and ``siteinfo``) was cited by, before references
+named their specific sources. Read only, to convert those references."""
+LEGACY_SOURCES: Mapping[str, str] = {q: name for name, q in DATASETS.items()}
+LEGACY_DATASETS = frozenset(DATASETS.values())
 
 # Hosts implied by a listing in a farm's own directory.
 SOURCE_HOSTS: Mapping[str, str] = {

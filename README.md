@@ -229,11 +229,20 @@ language; P37 host; P34 database name (Wikimedia, Miraheze); P74 availability
 with start and end times; P75 MediaWiki version; P76/P78 extensions and skins
 with P77 version and an end time when removed; P1 links to Wikidata, Wikibase
 World and Miraheze Communities; P24 Internet Archive dump. Each statement cites
-its dataset (P22) and when it was retrieved (P65).
+the record it came from: "stated in" the source's wiki or website (WikiApiary,
+Miraheze Meta, Meta-Wiki, Wikibase World, Wikidata, Wikibase.Cloud, wiki.gg,
+Weird Gloop Meta) with the record's reference URL (P64), or, for what a check
+learned, the wiki's own `api.php?action=query&meta=siteinfo` URL; and when it
+was retrieved (P65). References written before 2026-12-14 cited a dataset item
+(P22); the export replaces those on its own statements once, keeping their
+retrieved dates.
 
-The export is additive: it never removes anything, and it changes only
-statements that cite its own datasets, so values others entered are left as
-they are. `unreachable` is not written: it is usually a passing failure. A
+The export is additive: it never removes a statement, and it changes only
+statements it wrote, whose claim ids it records in `lb_claim` (on items
+exported before ids were recorded, they are inferred once from the old P22
+references), so values others entered are left as they are. Nothing is written
+until `ids.STATED_IN` names the "stated in" property; `--dry-run --diff-file
+FILE` writes each edit it would make as JSON lines for review. `unreachable` is not written: it is usually a passing failure. A
 wiki whose statements haven't changed since the last export is skipped without
 reading its item; one whose item already says it all gets no edit. Edits are at
 least `librarybase_edit_interval` seconds apart (default 1) and use `maxlag`.
