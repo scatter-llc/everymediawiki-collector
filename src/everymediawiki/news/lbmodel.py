@@ -47,9 +47,23 @@ PROPERTIES: dict[str, tuple[str, str, str]] = {
     "redirects_to": ("string", "redirects to", "host this website's home page redirected to when it was checked"),
     "feed_url": ("url", "feed URL", "RSS or Atom feed linked from this website's home page"),
     "news_sitemap_url": ("url", "news sitemap URL", "news sitemap named in this website's robots.txt"),
+    # Added 2026-12-15: what the sites themselves say, nothing from a Wikibase.
+    "sitemap_url": ("url", "sitemap URL", "sitemap named in this website's robots.txt"),
+    "home_page_title": ("string", "home page title", "text of the <title> element of this website's home page"),
+    "generator": ("string", "generator", "software this website's home page names in a generator meta tag"),
+    "bot_wall": ("string", "bot wall", "bot-protection service that answered for this website when it was checked"),
+    "disallows_crawler": ("string", "disallows crawler",
+                          "AI crawler, by user-agent token, that this website's robots.txt keeps out of the whole site"),
+    "schema_org_type": ("string", "schema.org type",
+                        "schema.org type this website's structured data gives its publisher"),
+    "same_as_url": ("url", "same as URL",
+                    "page this website's structured data says represents the same publisher (schema.org sameAs)"),
+    "logo_url": ("url", "logo URL", "logo this website's structured data gives for its publisher"),
+    "policy_url": ("url", "publishing policy URL",
+                   "policy page this website's structured data names; label in source gives the schema.org property"),
 }
-"""The properties World News creates on Librarybase (approved 2026-12-14). Existing ones are
-used as they are: P1, P19, P35, P41, P45, P49, P61, P64, P65, P72, P74."""
+"""The properties World News creates on Librarybase (the first eight approved 2026-12-14). Existing
+ones are used as they are: P1, P19, P35, P41, P45, P49, P61, P64, P65, P72, P74."""
 
 KNOWN_PROPERTIES: dict[str, str] = {
     "stated_in": "P79",  # created 2026-12-14 for the EveryMediaWiki references; shared
@@ -59,7 +73,17 @@ right after one was made would miss it and create a duplicate. Each is checked b
 
 STATED_IN, CLASSIFIED_AS, LABEL_IN_SOURCE = "prop:stated_in", "prop:classified_as", "prop:label_in_source"
 PUBLISHED_BY, PLACE_SERVED, REDIRECTS_TO = "prop:published_by", "prop:place_served", "prop:redirects_to"
-FEED_URL, NEWS_SITEMAP_URL = "prop:feed_url", "prop:news_sitemap_url"
+FEED_URL, NEWS_SITEMAP_URL, SITEMAP_URL = "prop:feed_url", "prop:news_sitemap_url", "prop:sitemap_url"
+HOME_PAGE_TITLE, GENERATOR, BOT_WALL = "prop:home_page_title", "prop:generator", "prop:bot_wall"
+DISALLOWS_CRAWLER, SCHEMA_ORG_TYPE = "prop:disallows_crawler", "prop:schema_org_type"
+SAME_AS_URL, LOGO_URL, POLICY_URL = "prop:same_as_url", "prop:logo_url", "prop:policy_url"
+BOT_WALL_NAMES = {"cloudflare": "Cloudflare", "datadome": "DataDome", "akamai": "Akamai",
+                  "incapsula": "Imperva Incapsula", "perimeterx": "PerimeterX", "distil": "Distil Networks",
+                  "sucuri": "Sucuri", "siteground": "SiteGround"}
+"""How the checker's bot-wall names are written on Librarybase."""
+MAX_URL = 500
+"""Librarybase's limit on URL values."""
+URL_FORBIDDEN = frozenset('[]<>{}|\\^`"\ufffd')
 LANGUAGE_CODE, ISSN_L, REFERENCE_URL = "P49", "P61", "P64"
 
 # --- fixed entities -----------------------------------------------------------
@@ -265,7 +289,7 @@ def load(conn: Connection, site_ids: Collection[int] | None = None) -> Model:
         observed[r.site_id][r.key] = r.value
         seen_at[r.site_id][r.key] = r.last_confirmed
     last_check = {r.site_id: r for r in conn.execute(text("""
-        SELECT DISTINCT ON (site_id) site_id, url, final_url, checked_at, outcome FROM news_check_log
+        SELECT DISTINCT ON (site_id) site_id, url, final_url, checked_at, outcome, detail FROM news_check_log
         WHERE site_id = ANY(CAST(:ids AS bigint[])) AND outcome IN ('answered', 'blocked', 'failed')
         ORDER BY site_id, checked_at DESC
     """), {"ids": sid})}
@@ -340,6 +364,18 @@ def _fits(value: str) -> bool:
     return len(value) <= MAX_STRING
 
 
+def _url_ok(url: str) -> bool:
+    """A URL Librarybase will take: http(s), at most :data:`MAX_URL` characters, without whitespace,
+    brackets and the like, or the replacement character a misread page leaves.
+
+    >>> [_url_ok(u) for u in ("https://x.example/a", "https://x.example/a b", "ftp://x.example/",
+    ...                       "https://x.example/El_Mundo_(Espa\ufffda)", "https://x.example/[1]")]
+    [True, False, False, False, False]
+    """
+    return (len(url) <= MAX_URL and url.startswith(("http://", "https://"))
+            and not any(c.isspace() or c in URL_FORBIDDEN for c in url))
+
+
 def _lang(observed: dict) -> str:
     lang = str(observed.get("html_lang") or "").strip().replace("_", "-").lower()
     return lang.split("-", 1)[0] if lang else "und"
@@ -383,6 +419,32 @@ def _website(model: Model, s, listings, observed, seen_at, check, answer, match:
         spec.add(NEWS_SITEMAP_URL, ("string", url), checked("news_sitemaps"))
     if (final := observed.get("final_host")) and final != s.domain_key and not is_gate(final):
         spec.add(REDIRECTS_TO, ("string", final), checked("final_host"))
+    news_maps = set(observed.get("news_sitemaps") or [])
+    for url in observed.get("sitemaps") or []:
+        if url not in news_maps and _url_ok(url):
+            spec.add(SITEMAP_URL, ("string", url), checked("sitemaps"))
+    if (title := str(observed.get("title") or "")) and _fits(title):
+        spec.add(HOME_PAGE_TITLE, ("string", title), checked("title"))
+    for gen in observed.get("generators") or []:
+        spec.add(GENERATOR, ("string", gen), checked("generators"))
+    for crawler in observed.get("ai_crawlers_blocked") or []:
+        robots = f"{urlsplit(seen_url).scheme}://{urlsplit(seen_url).netloc}/robots.txt" if seen_url else None
+        spec.add(DISALLOWS_CRAWLER, ("string", crawler),
+                 Ref(None, robots, seen_at.get("ai_crawlers_blocked")))
+    for t in observed.get("schema_types") or []:
+        spec.add(SCHEMA_ORG_TYPE, ("string", t), checked("schema_types"))
+    for url in observed.get("same_as") or []:
+        if _url_ok(url):
+            spec.add(SAME_AS_URL, ("string", url), checked("same_as"))
+    for url in observed.get("logos") or []:
+        if _url_ok(url):
+            spec.add(LOGO_URL, ("string", url), checked("logos"))
+    for key, url in observed.get("policies") or []:
+        if _url_ok(url):
+            spec.add(POLICY_URL, ("string", url), Ref(None, seen_url, seen_at.get("policies"), key))
+    if check is not None and check.outcome == "blocked" and (check.detail or "").startswith("bot wall: "):
+        wall = check.detail.removeprefix("bot wall: ")
+        spec.add(BOT_WALL, ("string", BOT_WALL_NAMES.get(wall, wall)), Ref(None, check.url, check.checked_at))
 
     if qid := match.get("website"):
         data = entities.get(qid, {})
