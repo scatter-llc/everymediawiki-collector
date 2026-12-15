@@ -4,9 +4,17 @@ A site is promoted when it answered its last check (``online``: a 403 or a bot
 wall counts) and one of these holds:
 
 * a **seed** source lists it (Wikidata);
-* an **evidence-of-publishing** source lists it (GDELT, CC-NEWS, Wikinews,
-  Wikipedia citations through WCD);
+* an **evidence-of-publishing** source lists it (CC-NEWS, Wikinews, Wikipedia
+  citations through WCD);
+* a **site-confirmed** source lists it (GDELT) and the site itself says it
+  publishes news: a news sitemap in its ``robots.txt``, or schema.org data
+  calling its publisher a ``NewsMediaOrganization``;
 * at least **two independent** sources list it.
+
+GDELT alone is not enough (decided 2026-12-15): its list dates from May 2018,
+and in a sample of its sites about half of those that still answer are not news
+outlets (banks, companies, government departments, blogs, parked or hijacked
+domains).
 
 Two sources are independent unless one is based on the other, directly or
 through others, or both are based on a common source (:data:`BASED_ON`).
@@ -28,7 +36,14 @@ from datetime import UTC, datetime
 from sqlalchemy import Engine, text
 
 SEED_SOURCES: frozenset[str] = frozenset({"news-wikidata"})
-EVIDENCE_SOURCES: frozenset[str] = frozenset({"news-gdelt", "news-ccnews", "news-wikinews", "news-wcd"})
+EVIDENCE_SOURCES: frozenset[str] = frozenset({"news-ccnews", "news-wikinews", "news-wcd"})
+SITE_CONFIRMED_SOURCES: frozenset[str] = frozenset({"news-gdelt"})
+"""Sources that promote a site only when the site itself says it publishes news (:data:`NEWS_SIGNAL_SQL`)."""
+NEWS_SIGNAL_SQL = """
+    EXISTS (SELECT 1 FROM news_observation o WHERE o.site_id = s.id AND o.valid_to IS NULL
+            AND (o.key = 'news_sitemaps' OR (o.key = 'schema_types' AND o.value ? 'NewsMediaOrganization')))
+"""
+"""Whether a site's latest answered check found a news sitemap or a schema.org NewsMediaOrganization."""
 BASED_ON: Mapping[str, frozenset[str]] = {
     # Common Crawl's news crawler was seeded from DMOZ.
     "news-ccnews": frozenset({"news-dmoz"}),
@@ -60,11 +75,14 @@ def independent(a: str, b: str, based_on: Mapping[str, Iterable[str]] = BASED_ON
     return a != b and not (ancestry(a, based_on) & ancestry(b, based_on))
 
 
-def reason(sources: Iterable[str]) -> str | None:
-    """Why a site listed by ``sources`` qualifies, or None if it doesn't (yet).
+def reason(sources: Iterable[str], news_signal: bool = False) -> str | None:
+    """Why a site listed by ``sources`` qualifies, or None if it doesn't (yet). ``news_signal``:
+    the site itself says it publishes news.
 
-    >>> reason(["news-wikidata"]), reason(["news-gdelt"]), reason(["news-dmoz"])
-    ('seed:news-wikidata', 'evidence:news-gdelt', None)
+    >>> reason(["news-wikidata"]), reason(["news-gdelt"]), reason(["news-gdelt"], news_signal=True)
+    ('seed:news-wikidata', None, 'site:news-gdelt')
+    >>> reason(["news-dmoz"]), reason(["news-gdelt", "news-dmoz"])
+    (None, 'independent:news-dmoz+news-gdelt')
     >>> reason(["news-dmoz", "news-other"])
     'independent:news-dmoz+news-other'
     >>> reason(["news-dmoz", "news-ccnews"])
@@ -77,6 +95,9 @@ def reason(sources: Iterable[str]) -> str | None:
     for s in given:
         if s in EVIDENCE_SOURCES:
             return f"evidence:{s}"
+    for s in given:
+        if s in SITE_CONFIRMED_SOURCES and news_signal:
+            return f"site:{s}"
     for i, a in enumerate(given):
         for b in given[i + 1:]:
             if independent(a, b):
@@ -100,14 +121,14 @@ def promote(engine: Engine, *, dry_run: bool = False) -> PromoteResult:
     now = datetime.now(UTC)
     with engine.begin() as conn:
         rows = conn.execute(text("""
-            SELECT s.id, array_agg(DISTINCT l.source) AS sources
+            SELECT s.id, array_agg(DISTINCT l.source) AS sources, """ + NEWS_SIGNAL_SQL + """ AS news_signal
             FROM news_site s JOIN news_listing l ON l.site_id = s.id
             WHERE s.status = 'online' AND s.promoted_at IS NULL
             GROUP BY s.id
         """)).all()
         chosen: list[dict] = []
         for r in rows:
-            why = reason(r.sources)
+            why = reason(r.sources, r.news_signal)
             if why is None:
                 result.held_online += 1
                 continue
