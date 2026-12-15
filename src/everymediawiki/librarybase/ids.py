@@ -22,12 +22,11 @@ START_TIME = "P45"
 END_TIME = "P46"
 REFERENCE_URL = "P64"
 RETRIEVED = "P65"
-STATED_IN = "PNEW"
+STATED_IN = "P79"
 """Item-valued "stated in": the publication, website or wiki a statement was taken from.
-Found on Librarybase by its English label at the start of each export
-(:func:`.export.resolve_stated_in`); until then :func:`stated_in_ready` is False and
-nothing is written. The World News exporter looks it up the same way, so whichever runs
-``create`` first makes it and the other reuses it."""
+Created 2026-12-14 with the user's approval, and shared with the World News exporter.
+Were this unset (not ``P<n>``), :func:`.export.resolve_stated_in` would find it by its
+English label, and nothing would be written until it was found."""
 STATED_IN_LABEL = "stated in"
 STATED_IN_DESCRIPTION = "source a statement was taken from; use in references"
 STATED_IN_DATATYPE = "wikibase-item"
